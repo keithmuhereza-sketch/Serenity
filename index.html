@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#7C3AED">
+<title>Serenity — Your Safe Space</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div id="phone">
+
+  <!-- ============ SPLASH ============ -->
+  <div id="splash" class="screen">
+    <div class="splash-glow"></div>
+    <div class="stars"></div>
+    <div class="splash-logo">
+      <div class="baobab-scene" aria-hidden="true">
+        <div class="moon"></div>
+        <svg class="baobab" viewBox="0 0 220 175">
+          <ellipse cx="110" cy="166" rx="92" ry="7" fill="rgba(20,8,45,.55)"/>
+          <path d="M92 165 C88 125 86 106 92 86 L128 86 C134 106 132 125 128 165 Z" fill="#3B1E6E"/>
+          <g stroke="#3B1E6E" stroke-width="8" stroke-linecap="round" fill="none">
+            <path d="M104 90 C96 70 76 60 56 56"/>
+            <path d="M116 90 C124 66 142 54 162 50"/>
+            <path d="M100 88 C88 78 70 80 52 86"/>
+            <path d="M120 88 C132 76 150 78 166 84"/>
+            <path d="M110 88 C110 66 110 52 110 36"/>
+          </g>
+          <g stroke="#3B1E6E" stroke-width="4" stroke-linecap="round" fill="none">
+            <path d="M56 56 L44 46"/><path d="M56 56 L46 62"/>
+            <path d="M162 50 L176 42"/><path d="M162 50 L172 58"/>
+            <path d="M110 36 L98 28"/><path d="M110 36 L124 28"/>
+            <path d="M52 86 L40 82"/><path d="M166 84 L178 80"/>
+          </g>
+          <g fill="#5B2B9E">
+            <ellipse cx="50" cy="50" rx="24" ry="9" opacity=".9"/>
+            <ellipse cx="166" cy="44" rx="26" ry="9" opacity=".9"/>
+            <ellipse cx="110" cy="30" rx="30" ry="10" opacity=".95"/>
+            <ellipse cx="48" cy="82" rx="18" ry="7" opacity=".8"/>
+            <ellipse cx="170" cy="78" rx="18" ry="7" opacity=".8"/>
+          </g>
+        </svg>
+        <div class="swing"><div class="rope"></div><div class="sloth">🐨</div></div>
+        <span class="leaf l1">🍃</span><span class="leaf l2">🍃</span><span class="leaf l3">✨</span><span class="leaf l4">🍂</span>
+      </div>
+      <h1>Serenity</h1>
+      <p class="splash-tag">Your safe space to feel, heal &amp; grow</p>
+      <button id="theme-btn" hidden>🔊 Tap for the theme song</button>
+      <div class="splash-dots"><span></span><span></span><span></span></div>
+    </div>
+  </div>
+
+  <!-- ============ PIN LOCK ============ -->
+  <div id="lock" class="screen" hidden>
+    <div class="lock-card">
+      <div class="lock-icon">🔒</div>
+      <h2 data-i18n="lockTitle">Welcome back</h2>
+      <p class="muted" data-i18n="lockSub">Enter your PIN to unlock your safe space</p>
+      <div id="pin-dots" class="pin-dots"><i></i><i></i><i></i><i></i></div>
+      <div class="numpad" id="numpad-lock"></div>
+      <button class="link-btn" id="forgot-pin" data-i18n="forgotPin">Forgot PIN?</button>
+    </div>
+  </div>
+
+  <!-- ============ ONBOARDING ============ -->
+  <div id="onboarding" class="screen" hidden>
+    <div class="ob-progress"><i id="ob-bar"></i></div>
+    <div id="ob-steps"></div>
+  </div>
+
+  <!-- ============ MAIN APP ============ -->
+  <div id="app" hidden>
+
+    <header id="topbar">
+      <button class="top-chip" id="btn-lang" title="Language">🌍 <span id="lang-code">EN</span></button>
+      <div class="top-title">
+        <span class="lotus-sm">🪷</span>
+        <strong>Serenity</strong>
+        <span class="top-mood" id="top-mood">🌤️</span>
+      </div>
+      <button class="top-chip" id="btn-settings" title="Settings">⚙️</button>
+    </header>
+
+    <main id="views">
+
+      <!-- HOME -->
+      <section class="view" id="view-home">
+        <div class="hero-card">
+          <p class="hero-hi" id="hero-greeting">Good evening</p>
+          <h2 id="hero-name">Friend 🌸</h2>
+          <div class="affirmation">
+            <span class="aff-label" data-i18n="affLabel">✨ Today's affirmation</span>
+            <p id="affirmation-text"></p>
+          </div>
+        </div>
+
+        <h3 class="sec-title" data-i18n="moodQ">How are you feeling right now?</h3>
+        <div class="mood-row" id="mood-row">
+          <button data-mood="great">😄</button>
+          <button data-mood="okay">🙂</button>
+          <button data-mood="meh">😐</button>
+          <button data-mood="sad">😢</button>
+          <button data-mood="anxious">😰</button>
+          <button data-mood="angry">😣</button>
+        </div>
+
+        <div class="widgets-bar">
+          <h3 class="sec-title" style="margin:0">🧩 <span data-i18n="widgetsTitle">Your widgets</span></h3>
+          <button class="pill" id="btn-widgets" data-i18n="addWidget">+ Add</button>
+        </div>
+        <div id="widget-zone"></div>
+
+        <div class="tile-grid">
+          <button class="tile tile-purple" data-goto="assistant">💜<span data-i18n="tTalk">Talk to<br>Sage</span></button>
+          <button class="tile tile-pink" data-goto="wellness">🧘‍♀️<span data-i18n="tMove">Move<br>your body</span></button>
+          <button class="tile tile-blue" data-goto="music">🎵<span data-i18n="tListen">Soothing<br>sounds</span></button>
+          <button class="tile tile-green" data-goto="journal">✍️<span data-i18n="tWrite">Empty your<br>mind</span></button>
+          <button class="tile tile-amber" id="tile-breathe">🌬️<span data-i18n="tBreathe">Breathe<br>with me</span></button>
+          <button class="tile tile-rose" id="tile-reminders">⏰<span data-i18n="tRemind">Daily<br>reminders</span></button>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3 data-i18n="todayTitle">Today for you</h3>
+            <span class="pill" id="today-count"></span>
+          </div>
+          <ul id="today-list" class="check-list"></ul>
+        </div>
+
+        <div class="card" id="home-reminder-mini">
+          <div class="card-head">
+            <h3 data-i18n="upNext">Up next ⏰</h3>
+            <button class="link-btn" id="mini-go-reminders" data-i18n="manage">Manage</button>
+          </div>
+          <div id="mini-reminders"></div>
+        </div>
+      </section>
+
+      <!-- ASSISTANT -->
+      <section class="view" id="view-assistant">
+        <div class="chat-head">
+          <div class="sage-avatar"><svg viewBox="0 0 120 120" class="mini-koala"><ellipse cx="26" cy="34" rx="17" ry="17" fill="#8B93A7"/><ellipse cx="94" cy="34" rx="17" ry="17" fill="#8B93A7"/><ellipse cx="26" cy="34" rx="9" ry="9" fill="#E9C4DE"/><ellipse cx="94" cy="34" rx="9" ry="9" fill="#E9C4DE"/><ellipse cx="60" cy="58" rx="36" ry="32" fill="#A6AEC2"/><ellipse cx="60" cy="70" rx="24" ry="18" fill="#C3C9D9"/><ellipse cx="44" cy="54" rx="5.5" ry="6.5" fill="#2B2F45"/><ellipse cx="76" cy="54" rx="5.5" ry="6.5" fill="#2B2F45"/><ellipse cx="46" cy="52" rx="1.8" ry="2" fill="#fff"/><ellipse cx="78" cy="52" rx="1.8" ry="2" fill="#fff"/><ellipse cx="60" cy="70" rx="9" ry="12" fill="#3A3F57"/><ellipse cx="60" cy="84" rx="6" ry="3" fill="#8B93A7"/></svg></div>
+          <div>
+            <h3 data-i18n="sageName">Sage — your wise friend</h3>
+            <p class="muted small" data-i18n="sageStatus">here to listen, always</p>
+          </div>
+        </div>
+        <div id="chat-log"></div>
+        <div class="quick-prompts" id="quick-prompts"></div>
+        <form id="chat-form">
+          <input id="chat-input" autocomplete="off" data-i18n-ph="chatPh" placeholder="Say anything… I'm listening">
+          <button type="button" id="btn-voice" class="mic-btn" title="Talk to Sage">🎙️</button>
+          <button type="submit" class="send-btn" aria-label="Send">➤</button>
+        </form>
+      </section>
+
+      <!-- WELLNESS -->
+      <section class="view" id="view-wellness">
+        <h2 class="view-title">🧘‍♀️ <span data-i18n="wellTitle">Move &amp; Breathe</span></h2>
+        <div class="card">
+          <div class="card-head"><h3 data-i18n="weekPlan">Your 7-day plan</h3></div>
+          <div class="week-strip" id="week-strip"></div>
+          <div id="day-plan"></div>
+        </div>
+        <h3 class="sec-title" data-i18n="plansTitle">Gentle workout library</h3>
+        <div class="ex-filter" id="ex-filter"></div>
+        <div id="ex-list"></div>
+        <div class="card breathe-cta">
+          <p>🌬️ <strong data-i18n="breatheCta">Feeling overwhelmed?</strong></p>
+          <button class="btn btn-purple" id="btn-breathe2" data-i18n="startBreath">Start 1-minute breathing</button>
+        </div>
+      </section>
+
+      <!-- MUSIC -->
+      <section class="view" id="view-music">
+        <h2 class="view-title">🎵 <span data-i18n="musicTitle">Soothing Library</span></h2>
+
+        <div class="card">
+          <div class="card-head">
+            <h3 data-i18n="calmSounds">Calm sounds 🌧️</h3>
+            <span class="pill" id="sound-status">idle</span>
+          </div>
+          <p class="muted small" data-i18n="calmSoundsSub">Instantly playable — no downloads, no data needed.</p>
+          <div class="sound-row" id="sound-row"></div>
+        </div>
+
+        <h3 class="sec-title" data-i18n="artistTitle">Artists for a calm soul 🌍</h3>
+        <div class="music-tabs" id="music-tabs">
+          <button class="mtab active" data-mtab="all" data-i18n="tabAll">All</button>
+          <button class="mtab" data-mtab="fav" data-i18n="tabFav">❤️ My favourites</button>
+        </div>
+        <div class="genre-chips" id="genre-chips"></div>
+        <div id="artist-list"></div>
+      </section>
+
+      <!-- JOURNAL -->
+      <section class="view" id="view-journal">
+        <h2 class="view-title">✍️ <span data-i18n="journalTitle">Free Expression</span></h2>
+        <div class="card">
+          <p class="muted small" data-i18n="journalHint">This page is yours. No rules, no judgement — write whatever your heart holds. 🕊️</p>
+          <div class="journal-meta">
+            <input id="journal-title" data-i18n-ph="jTitlePh" placeholder="Give it a title (optional)">
+            <div class="jmoods" id="jmoods"></div>
+          </div>
+          <textarea id="journal-text" rows="7" data-i18n-ph="jTextPh" placeholder="Dear journal…"></textarea>
+          <button class="btn btn-purple" id="btn-save-entry" data-i18n="jSave">Save privately 🗝️</button>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3 data-i18n="jYour">Your entries</h3>
+            <span class="pill" id="j-streak"></span>
+          </div>
+          <div id="journal-list"></div>
+        </div>
+      </section>
+
+      <!-- MORE (reminders + reviews + about) -->
+      <section class="view" id="view-more">
+        <h2 class="view-title">🌟 <span data-i18n="moreTitle">Care &amp; Community</span></h2>
+
+        <div class="card">
+          <div class="card-head"><h3 data-i18n="remTitle">Daily reminders ⏰</h3></div>
+          <p class="muted small" data-i18n="remSub">Serenity will gently nudge you with notifications while the app is open.</p>
+          <div id="reminder-list"></div>
+          <div class="rem-new">
+            <input type="time" id="rem-time">
+            <input id="rem-label" data-i18n-ph="remLabelPh" placeholder="e.g. Call a friend">
+            <button class="btn btn-purple" id="btn-add-rem" data-i18n="remAdd">Add</button>
+          </div>
+          <button class="btn btn-ghost" id="btn-notif-test" data-i18n="remTest">🔔 Test notifications</button>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3 data-i18n="revTitle">Review centre ⭐</h3></div>
+          <div class="rev-summary">
+            <div class="rev-avg" id="rev-avg">4.8</div>
+            <div>
+              <div class="stars" id="rev-avg-stars"></div>
+              <p class="muted small" id="rev-count"></p>
+            </div>
+          </div>
+          <div class="star-pick" id="star-pick">
+            <span data-i18n="rateYou">Rate Serenity:</span>
+            <button data-star="1">★</button><button data-star="2">★</button><button data-star="3">★</button><button data-star="4">★</button><button data-star="5">★</button>
+          </div>
+          <textarea id="rev-text" rows="3" data-i18n-ph="revPh" placeholder="What did you love? What could be calmer?"></textarea>
+          <button class="btn btn-purple" id="btn-rev-submit" data-i18n="revSubmit">Submit review</button>
+          <div id="review-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3 data-i18n="aboutTitle">About &amp; safety 🛡️</h3></div>
+          <p class="muted small" data-i18n="aboutText">Serenity stores everything on your device only. Your journal is encrypted with your PIN. If you are in crisis, please reach a human — you matter.</p>
+          <a class="btn btn-ghost" href="https://findahelpline.com" target="_blank" rel="noopener" data-i18n="helpline">🌐 Find a helpline in your country</a>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- TAB BAR -->
+    <nav id="tabbar">
+      <button class="tab active" data-view="home"><span class="tab-ico">🏡</span><span class="tab-lbl" data-i18n="navHome">Home</span></button>
+      <button class="tab" data-view="wellness"><span class="tab-ico">🧘‍♀️</span><span class="tab-lbl" data-i18n="navWell">Wellness</span></button>
+      <button class="tab tab-center" data-view="assistant"><span class="tab-ico">🐨</span><span class="tab-lbl" data-i18n="navSage">Sage</span></button>
+      <button class="tab" data-view="music"><span class="tab-ico">🎶</span><span class="tab-lbl" data-i18n="navMusic">Music</span></button>
+      <button class="tab" data-view="journal"><span class="tab-ico">📖</span><span class="tab-lbl" data-i18n="navJournal">Journal</span></button>
+      <button class="tab tab-more" data-view="more"><span class="tab-ico">✨</span><span class="tab-lbl" data-i18n="navMore">More</span></button>
+    </nav>
+  </div>
+
+  <!-- ============ SAGE KOALA COMPANION (3D) ============ -->
+  <div id="koala-pet" hidden>
+    <div class="koala-bubble" hidden></div>
+    <div class="koala-stage">
+      <div class="koala-3d" id="koala-3d">
+        <svg viewBox="0 0 130 152" class="koala-svg">
+          <defs>
+            <radialGradient id="kFurH" cx="38%" cy="26%" r="90%">
+              <stop offset="0%" stop-color="#CFD6E4"/><stop offset="55%" stop-color="#A9B2C8"/><stop offset="100%" stop-color="#7E88A3"/>
+            </radialGradient>
+            <radialGradient id="kFurB" cx="40%" cy="24%" r="95%">
+              <stop offset="0%" stop-color="#C6CDDC"/><stop offset="60%" stop-color="#9AA4BD"/><stop offset="100%" stop-color="#78829E"/>
+            </radialGradient>
+            <radialGradient id="kBelly" cx="50%" cy="30%" r="85%">
+              <stop offset="0%" stop-color="#F1F4FA"/><stop offset="100%" stop-color="#D3D9E7"/>
+            </radialGradient>
+            <radialGradient id="kEar" cx="50%" cy="42%" r="70%">
+              <stop offset="0%" stop-color="#F4CFE1"/><stop offset="70%" stop-color="#DFAACB"/><stop offset="100%" stop-color="#BC85B0"/>
+            </radialGradient>
+            <radialGradient id="kNose" cx="42%" cy="30%" r="85%">
+              <stop offset="0%" stop-color="#59617F"/><stop offset="45%" stop-color="#3A4160"/><stop offset="100%" stop-color="#1E2438"/>
+            </radialGradient>
+            <radialGradient id="kEye" cx="42%" cy="35%" r="80%">
+              <stop offset="0%" stop-color="#4A5170"/><stop offset="55%" stop-color="#23283E"/><stop offset="100%" stop-color="#10141F"/>
+            </radialGradient>
+            <clipPath id="kClipL"><circle cx="47" cy="57" r="6.4"/></clipPath>
+            <clipPath id="kClipR"><circle cx="83" cy="57" r="6.4"/></clipPath>
+          </defs>
+          <!-- BODY -->
+          <g id="k-body">
+            <ellipse cx="41" cy="140" rx="11.5" ry="6.5" fill="#8590AA"/>
+            <g fill="#6E7893"><ellipse cx="34.5" cy="143.5" rx="2" ry="2.6"/><ellipse cx="39.5" cy="144.8" rx="2" ry="2.6"/><ellipse cx="44.5" cy="144.8" rx="2" ry="2.6"/><ellipse cx="49.5" cy="143.5" rx="2" ry="2.6"/></g>
+            <ellipse cx="89" cy="140" rx="11.5" ry="6.5" fill="#8590AA"/>
+            <g fill="#6E7893"><ellipse cx="80.5" cy="143.5" rx="2" ry="2.6"/><ellipse cx="85.5" cy="144.8" rx="2" ry="2.6"/><ellipse cx="90.5" cy="144.8" rx="2" ry="2.6"/><ellipse cx="95.5" cy="143.5" rx="2" ry="2.6"/></g>
+            <ellipse cx="65" cy="112" rx="35" ry="33" fill="url(#kFurB)" stroke="#79839E" stroke-width="1.2"/>
+            <ellipse cx="65" cy="117" rx="24.5" ry="23" fill="url(#kBelly)" opacity=".9"/>
+            <g id="k-arm-l"><ellipse cx="37" cy="108" rx="11" ry="20.5" fill="#98A2BC" transform="rotate(13 37 108)"/><g stroke="#525A76" stroke-width="1.7" stroke-linecap="round"><path d="M32 126.5 v4"/><path d="M36.5 128 v4.5"/><path d="M41 126.5 v4"/></g></g>
+            <g id="k-arm-r"><ellipse cx="93" cy="108" rx="11" ry="20.5" fill="#8E99B4" transform="rotate(-13 93 108)"/><g stroke="#525A76" stroke-width="1.7" stroke-linecap="round"><path d="M98 126.5 v4"/><path d="M93.5 128 v4.5"/><path d="M89 126.5 v4"/></g></g>
+          </g>
+          <!-- HEAD -->
+          <g id="k-head">
+            <g id="k-ear-l">
+              <g fill="#99A3BC"><circle cx="19.5" cy="27" r="6"/><circle cx="11.5" cy="36" r="6"/><circle cx="9" cy="46.5" r="6"/><circle cx="13.5" cy="55.5" r="6"/><circle cx="21.5" cy="61" r="6"/><circle cx="31" cy="63" r="5.5"/></g>
+              <circle cx="27" cy="41" r="18.5" fill="#8B93A7"/>
+              <circle cx="27" cy="41" r="11" fill="url(#kEar)"/>
+              <g fill="#D9B9D3" opacity=".85"><circle cx="20.5" cy="35.5" r="3.4"/><circle cx="20" cy="45" r="3.4"/><circle cx="26.5" cy="49.5" r="3.2"/><circle cx="32.5" cy="44.5" r="3.2"/><circle cx="32" cy="36" r="3.2"/></g>
+            </g>
+            <g id="k-ear-r">
+              <g fill="#8D97B1"><circle cx="110.5" cy="27" r="6"/><circle cx="118.5" cy="36" r="6"/><circle cx="121" cy="46.5" r="6"/><circle cx="116.5" cy="55.5" r="6"/><circle cx="108.5" cy="61" r="6"/><circle cx="99" cy="63" r="5.5"/></g>
+              <circle cx="103" cy="41" r="18.5" fill="#848CA1"/>
+              <circle cx="103" cy="41" r="11" fill="url(#kEar)"/>
+              <g fill="#D9B9D3" opacity=".85"><circle cx="109.5" cy="35.5" r="3.4"/><circle cx="110" cy="45" r="3.4"/><circle cx="103.5" cy="49.5" r="3.2"/><circle cx="97.5" cy="44.5" r="3.2"/><circle cx="98" cy="36" r="3.2"/></g>
+            </g>
+            <g fill="#9DA7C0"><circle cx="43" cy="27.5" r="6.5"/><circle cx="57" cy="24.5" r="6.5"/><circle cx="71" cy="24.5" r="6.5"/><circle cx="85" cy="27.5" r="6.5"/><circle cx="30" cy="42" r="5.5"/><circle cx="27.5" cy="54" r="5.5"/><circle cx="100" cy="42" r="5.5"/><circle cx="102.5" cy="54" r="5.5"/></g>
+            <ellipse cx="65" cy="60" rx="41" ry="35" fill="url(#kFurH)"/>
+            <path d="M27 49 Q35 42 43 40" stroke="#E4E9F2" stroke-width="3.5" fill="none" opacity=".5" stroke-linecap="round"/>
+            <g id="k-face">
+              <ellipse cx="65" cy="76" rx="27" ry="20" fill="#D6DBE8" opacity=".85"/>
+              <ellipse cx="65" cy="79" rx="17" ry="13" fill="#E8ECF4" opacity=".8"/>
+              <g clip-path="url(#kClipL)">
+                <circle cx="47" cy="57" r="6.4" fill="#161A29"/>
+                <g id="k-eye-l">
+                  <circle cx="47" cy="57" r="6" fill="url(#kEye)"/>
+                  <circle cx="49.1" cy="54.7" r="1.7" fill="#fff" opacity=".95"/>
+                  <circle cx="45.4" cy="59.3" r=".8" fill="#fff" opacity=".45"/>
+                </g>
+                <rect id="k-lid-l" x="39.5" y="50" width="15" height="0" fill="#A6AEC2"/>
+              </g>
+              <g clip-path="url(#kClipR)">
+                <circle cx="83" cy="57" r="6.4" fill="#161A29"/>
+                <g id="k-eye-r">
+                  <circle cx="83" cy="57" r="6" fill="url(#kEye)"/>
+                  <circle cx="85.1" cy="54.7" r="1.7" fill="#fff" opacity=".95"/>
+                  <circle cx="81.4" cy="59.3" r=".8" fill="#fff" opacity=".45"/>
+                </g>
+                <rect id="k-lid-r" x="75.5" y="50" width="15" height="0" fill="#9BA5BD"/>
+              </g>
+              <path d="M40.5 51.5 Q47 48.5 53.5 51.5" stroke="#6B7488" stroke-width="1.3" fill="none" opacity=".6" stroke-linecap="round"/>
+              <path d="M76.5 51.5 Q83 48.5 89.5 51.5" stroke="#6B7488" stroke-width="1.3" fill="none" opacity=".6" stroke-linecap="round"/>
+              <ellipse cx="65" cy="74" rx="10.5" ry="14" fill="url(#kNose)"/>
+              <ellipse cx="60.6" cy="67.5" rx="2.7" ry="4.6" fill="#fff" opacity=".28" transform="rotate(-18 60.6 67.5)"/>
+              <path d="M59.5 81.5 Q58.4 84.6 60.4 87.4" stroke="#0E1220" stroke-width="1.7" fill="none" opacity=".65" stroke-linecap="round"/>
+              <path d="M70.5 81.5 Q71.6 84.6 69.6 87.4" stroke="#0E1220" stroke-width="1.7" fill="none" opacity=".65" stroke-linecap="round"/>
+              <path d="M65 88.5 V91.8" stroke="#8A93A7" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+              <path id="k-smile" d="M56 92.5 Q65 98.5 74 92.5" stroke="#4A5170" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+              <ellipse id="k-mouth-open" cx="65" cy="94.5" rx="6" ry="0.4" fill="#2A2F47"/>
+              <ellipse id="k-tongue" cx="65" cy="96.6" rx="3.1" ry="1.4" fill="#E58AAC" opacity="0"/>
+              <ellipse cx="41" cy="70" rx="7" ry="4" fill="#F9A8D4" opacity=".4"/>
+              <ellipse cx="89" cy="70" rx="7" ry="4" fill="#F9A8D4" opacity=".35"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+      <div class="koala-shadow" id="k-shadow"></div>
+    </div>
+  </div>
+
+  <!-- ============ BREATHING OVERLAY ============ -->
+  <div id="breath-overlay" hidden>
+    <div class="breath-circle"><span id="breath-word">Breathe in</span></div>
+    <p class="breath-count" id="breath-count">60</p>
+    <button class="btn btn-white-ghost" id="breath-close" data-i18n="done">Done</button>
+  </div>
+
+  <div id="modal-root" hidden><div id="modal-box"></div></div>
+  <div id="toast-root"></div>
+</div>
+
+<script src="js/app.js"></script>
+</body>
+</html>

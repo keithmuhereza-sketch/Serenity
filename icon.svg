@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="35%" cy="25%" r="90%">
+      <stop offset="0%" stop-color="#8B5CF6"/>
+      <stop offset="55%" stop-color="#7C3AED"/>
+      <stop offset="100%" stop-color="#4C1D95"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="115" fill="url(#bg)"/>
+  <g transform="translate(256,270)">
+    <g fill="#EDE9FE">
+      <ellipse cx="0" cy="-70" rx="34" ry="78" opacity=".95"/>
+      <ellipse cx="0" cy="-70" rx="34" ry="78" transform="rotate(36)" opacity=".85"/>
+      <ellipse cx="0" cy="-70" rx="34" ry="78" transform="rotate(-36)" opacity=".85"/>
+      <ellipse cx="0" cy="-70" rx="34" ry="78" transform="rotate(72)" opacity=".75"/>
+      <ellipse cx="0" cy="-70" rx="34" ry="78" transform="rotate(-72)" opacity=".75"/>
+      <ellipse cx="0" cy="-70" rx="34" ry="78" transform="rotate(108)" opacity=".65"/>
+      <ellipse cx="0" cy="-70" rx="34" ry="78" transform="rotate(-108)" opacity=".65"/>
+      <ellipse cx="0" cy="-70" rx="34" ry="78" transform="rotate(144)" opacity=".6"/>
+      <ellipse cx="0" cy="-70" rx="34" ry="78" transform="rotate(-144)" opacity=".6"/>
+    </g>
+    <circle r="42" fill="#FDE68A"/>
+  </g>
+</svg>
