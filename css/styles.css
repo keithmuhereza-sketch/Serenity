@@ -393,3 +393,10 @@ input,textarea{font-family:inherit; font-size:1rem; color:var(--ink);}
 .btn.danger{color:#C0392B; border-color:#F2D7D5;}
 .lum-dump p{font-size:.84rem; margin:.55rem 0; line-height:1.5; word-break:break-word;}
 .lum-dump b{color:var(--purple-500);}
+
+/* ---------- voice-for-all a11y ---------- */
+.a11y-row{display:flex; align-items:center; justify-content:space-between; gap:1rem; padding:.55rem 0; border-bottom:1px dashed var(--purple-100); font-size:.9rem;}
+.a11y-row:last-of-type{border-bottom:none;}
+.a11y-row input[type=checkbox]{width:20px; height:20px; accent-color:var(--purple-500); cursor:pointer; flex:none;}
+.a11y-row input[type=range]{width:45%; accent-color:var(--purple-500);}
+.a11y-row.dim{opacity:.45;}

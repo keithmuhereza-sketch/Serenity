@@ -233,6 +233,16 @@
         <h2 class="view-title">🌟 <span data-i18n="moreTitle">Care &amp; Community</span></h2>
 
         <div class="card">
+          <div class="card-head"><h3>Voice for all 👁️</h3><span class="pill" id="a11y-state">speaks replies</span></div>
+          <p class="muted small">No reading, typing, or seeing required — every voice feature runs on-device.</p>
+          <label class="a11y-row"><span>🗣️ Sage speaks every reply aloud</span><input type="checkbox" id="a11y-vr"></label>
+          <label class="a11y-row"><span>👆 Name things when I tap them</span><input type="checkbox" id="a11y-sr"></label>
+          <label class="a11y-row"><span>🎙️ Voice commands — always listening</span><input type="checkbox" id="a11y-cmd"></label>
+          <label class="a11y-row"><span>⏩ speech speed</span><input type="range" id="a11y-rate" min="60" max="130" step="5"></label>
+          <button class="btn btn-ghost" id="btn-a11y-test">🔊 Test my voice</button>
+        </div>
+
+        <div class="card">
           <div class="card-head"><h3 data-i18n="remTitle">Daily reminders ⏰</h3></div>
           <p class="muted small" data-i18n="remSub">Serenity will gently nudge you with notifications while the app is open.</p>
           <div id="reminder-list"></div>

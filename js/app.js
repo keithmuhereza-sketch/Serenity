@@ -615,6 +615,7 @@ function defaultState(){
     security:{pin:null, salt:null},
     journal:[], moods:[], reminders:[], todayChecks:{}, reviews:[],
     theme:"grove", themeVol:.16,
+    a11y:{vr:true, sr:false, cmd:false, rate:.95},
     lumen:{on:true, since:Date.now(), moods:[], topics:{}, words:{}, facts:[], events:{chats:0,entries:0,breaths:0}},
     chat:[], streak:{last:"", count:0}, created:Date.now()
   };
@@ -656,6 +657,7 @@ function toast(msg, icon){
   const el = document.createElement("div");
   el.className = "toast"; el.innerHTML = (icon?icon+" ":"") + msg;
   $("#toast-root").appendChild(el);
+  if(a11y().sr) sayLoud(msg);
   setTimeout(()=>{ el.style.opacity="0"; el.style.transition="opacity .4s"; setTimeout(()=>el.remove(),400); }, 3200);
 }
 function openModal(title, html, onMount){
@@ -857,6 +859,7 @@ function goto(view){
   if(view==="assistant"){ $("#chat-input").focus(); koalaShow(); }
   else koalaHide();
   if(view==="home") renderWidgets();
+  a11yAnnounce(view);
 }
 $$("#tabbar .tab").forEach(tb => tb.onclick = ()=> goto(tb.dataset.view));
 $$("[data-goto]").forEach(el => el.onclick = ()=> goto(el.dataset.goto));
@@ -1279,14 +1282,15 @@ function stopListening(){
   const b = $("#btn-voice"); if(b) b.classList.remove("listening");
 }
 function speakOut(text){
-  if(!("speechSynthesis" in window) || !voiceOn) return;
+  if(!("speechSynthesis" in window)) return;
+  if(!voiceOn && !a11y().vr) return;
   speechSynthesis.cancel();
   const clean = text.replace(/[\p{Extended_Pictographic}]/gu, "").replace(/\s+/g," ").trim().slice(0,640);
   if(!clean) return;
   const u = new SpeechSynthesisUtterance(clean);
   if(voiceChosen) u.voice = voiceChosen;
   u.lang = voiceChosen ? voiceChosen.lang : (SR_LANG[lang] || "en-US");
-  u.rate = .95; u.pitch = 1.05;
+  u.rate = a11y().rate || .95; u.pitch = 1.05;
   speechSynthesis.speak(u);
 }
 
@@ -1388,7 +1392,13 @@ KNOW: {
  "procrastination": "Procrastination is usually emotion management, not laziness — you're avoiding the feeling a task brings, not the task itself. Shrink it until the feeling is bearable: the first two minutes only. What's the thing you've been circling?",
  "insomnia": "Insomnia often feeds on the effort of trying. The counterintuitive fix: if you're awake past twenty minutes, get out of bed, sit dim and bored, return only when drowsy — it retrains the bed-as-alert association. Low lights and a journal brain-dump help too. Want me to set a 21:45 wind-down reminder?",
  "grief": "Grief isn't a problem to solve; it's love with nowhere to go, and it arrives in waves rather than stages. There's no correct timeline. The people who hurt most are the ones who loved most — and that's you. Do you want to tell me about them?",
- "self-esteem": "Self-esteem isn't a declaration you make once; it's a record you accumulate from kept promises to yourself. Which is why tiny wins matter more than affirmations alone — evidence beats slogans. What's one promise you kept this week?"
+ "self-esteem": "Self-esteem isn't a declaration you make once; it's a record you accumulate from kept promises to yourself. Which is why tiny wins matter more than affirmations alone — evidence beats slogans. What's one promise you kept this week?",
+ "dbt": "DBT — dialectical behaviour therapy, built by Marsha Linehan — mixes acceptance ('you're doing fine as you are') with change ('and here's the skill for the next ten minutes'). Its toolkits: distress tolerance, mindfulness, emotion regulation, and interpersonal effectiveness. It was designed for feelings that hit like tsunamis — and it teaches surfing. Which part of you runs hottest: the panic, the rage, or the emptiness?",
+ "grounding": "Grounding is pulling your mind back into the present via the senses when it's spinning in the future — the DBT classic is 5-4-3-2-1: five things you see, four you feel, three you hear, two you smell, one you taste. It works because the alarm system can't scream in two time zones at once. Want to run one right now, together?",
+ "behavioral activation": "Behavioral activation is the depression treatment that doesn't wait for motivation: you schedule tiny, concrete, doable actions — sunlight, a dish, a text — and let the doing manufacture the feeling, in reverse order from how depression whispers. It's as evidence-backed as medication for mild-to-moderate depression. Want me to help you pick today's embarrassingly small one?",
+ "cognitive distortion": "Cognitive distortions are the mind's systematic exaggerations — all-or-nothing thinking, mind-reading, catastrophising, labelling yourself. Aaron Beck mapped them, and the fix isn't arguing with them or drowning in them: it's writing the thought down, putting it on trial with evidence, and letting a truer sentence replace it. Which distortion do you suspect is running today?",
+ "acceptance and commitment": "ACT — acceptance and commitment therapy, from Steven Hayes — says the goal isn't fewer difficult thoughts but a different relationship with them: you're the sky, thoughts are weather, and you take the painful ones with you while walking toward what you value. Struggle is optional; direction isn't. What would you do today if the thought came along quietly, unpaid?",
+ "somatic": "Somatic therapy starts from van der Kolk's finding that trauma and stress live in the body — breath, jaw, shoulders, gut — not just in thoughts. The work is noticing sensation before story: where does it sit, what shape, what temperature? Movement, cold water, long exhales and shaking genuinely process what talking can't reach. Where in your body is today living right now?"
 },
 
 OPENERS: {
@@ -1505,7 +1515,12 @@ YESNO: {
  music:    {act:"music", text:`Library's opening 🎶 start with the rain layer if choosing feels like too much — it's my favourite kind of lie, in a good way.`},
  walk:     {act:"wellness", text:`Good. The Wellness tab has a 10-minute sunshine walk waiting. Always the version that sounds least like a chore — that's the right prescription.`},
  reminder: {act:"remind", text:`Done ⏰ wind-down nudge set for 21:45. The pillow shouldn't be holding your thoughts — let the journal take them tonight instead.`},
- talk:     {act:null, text:`Then let's keep going — I'm listening properly this time. Start wherever it hurts most, or wherever it's least heavy. Your call.`}
+ talk:     {act:null, text:`Then let's keep going — I'm listening properly this time. Start wherever it hurts most, or wherever it's least heavy. Your call.`},
+ cbt:      {act:"tx:cbt", text:""},
+ ground:   {act:"tx:ground", text:""},
+ actdef:   {act:"tx:act", text:""},
+ scale:    {act:"tx:scale", text:""},
+ activate: {act:"tx:activate", text:""}
 },
 NOACK: [
  `Fair enough. Nothing in this room needs a yes. What IS actually true for you right now?`,
@@ -1514,10 +1529,78 @@ NOACK: [
 YESVAGUE: [
  `Yes to which one exactly? I want to get this right rather than guess{nm} — say it in your own words.`,
  `I love the willingness, but tell me which thread you're saying yes to — we've got a couple open between us.`
-]
+],
+
+WIS: [
+ `Aaron Beck, the man who invented CBT, kept saying thoughts are not facts. Today we can test one of yours.`,
+ `Marsha Linehan — who built DBT after her own near-drowning — taught that pain is inevitable but suffering is a choice about what you do in the first ten minutes after it lands.`,
+ `Viktor Frankl survived more horror than any of us can hold, and still found the sentence: between what happens to you and your response, there is a space — and in that space is your freedom.`,
+ `Carl Rogers left behind the gentlest paradox in psychology: strangely, the accepted person is the only one who ever changes.`,
+ `Steven Hayes, the ACT researcher: you can't stop the waves, but you can learn to surf.`,
+ `Bessel van der Kolk proved the body keeps the score — which is why the breathing and the walking in this app are real treatment, not decoration.`,
+ `Don Miguel Ruiz's smallest agreement is the strongest: don't believe anything you hear from your own inner critic without evidence — including today's verdict.`,
+ `Virginia Satir knew that the problem is rarely the problem; untreated feelings are. We can tend the feeling first.`
+],
+
+DIST: [
+ {rx:/\balways\b|\bnever\b|\bevery ?time\b|\bforever\b|\bnobody ever\b/, name:"all-or-nothing thinking", note:"depression loves absolutes — reality almost never speaks in always and never."},
+ {rx:/\beveryone\b|\bno ?one\b(?!\s?else)|\bnobody\b.*\bme\b|they all\b/, name:"mass mind-reading", note:"you've quoted an entire population. Who actually said it — or is that the illness freelancing?"},
+ {rx:/\bdisaster|ruined\b|\bworst\b|\bdestroy(e|ing) me\b|\bend of me\b/, name:"catastrophising", note:"your mind skipped every middle chapter and opened on the ending."},
+ {rx:/\bi'?m (?:a |an |such a |just a )?(?:failure|loser|burden|useless|worthless|stupid|nothing|nobody)\b/, name:"labelling", note:"that's a whole identity built from one data point. Behaviours aren't beings."},
+ {rx:/\bshould\b|\bmust\b|\bhav[ae] to\b/, name:"should-rules", note:"whose rule is that — and does anyone you know carry it that strictly?"},
+ {rx:/\bbecause of me\b|\bmy fault\b|\ball my\b/, name:"personalising", note:"events have many causes; the depressed mind insists on paying the whole bill."},
+ {rx:/\bfeel(?:ing)? (?:like|that)\b.*\b(?:hopeless|pointless|no ?point|never get|won'?t change)\b/, name:"emotional reasoning", note:"feelings are weather reports, not prophecies — real, but not reliable about the future."}
+],
+
+TX: {
+ cbt: { intro:"Then let's do this properly — the way Aaron Beck trained therapists to do it, thought by thought instead of vibes by vibes.",
+  steps:["What's the exact thought, in its cruelest self-talked wording? Type it like it shows up at 3am.",
+         "Good — it's on the table now instead of in your chest. Prosecutor's turn: what FACTS (not feelings) prove that thought true?",
+         "Now the defence: what facts argue against it? Imagine a lawyer who's genuinely paid to defend you.",
+         "Final move: write the truer sentence — same facts, minus the mind-reading and the forever-words. Say it back."],
+  acks:["That's the thought, caught out loud. Caught thoughts lose half their voltage already.",
+        "Evidence logged. Notice how specific we're being — depression deals in fog, CBT deals in facts.",
+        "Good. You just did the hardest part yourself: treated a thought like a claim that needs proof.",
+        "Watch what happens to the feeling while the sentence changes — that shift is the entire mechanism of CBT."],
+  end:"Keep that truer sentence somewhere you'll actually see it. You didn't positive-think your way out — you evidence-ed your way out, and that one's stickier."},
+ ground: { intro:"Let's pull you out of the spiral and into the room — this is Marsha Linehan's DBT distress kit, five senses, no philosophy.",
+  steps:["Five: name five things you can literally see right now — even the boring ones. Say them.",
+         "Four: four things you can physically feel — the chair, your clothes, air on your hands.",
+         "Three: three sounds, near or far, annoying or lovely.",
+         "Two: two smells — or two tastes if smells are a no today.",
+         "One: one thing in this room you're quietly glad exists."],
+  acks:["There — five real objects. The alarm says fire; your eyes just confirmed no fire.",
+        "Your body's just been reminded where it is. Anxiety lives in the future; touch lives in now.",
+        "Sounds noticed, and the nervous system clocked it. Keep going with me.",
+        "Almost landed.",
+        "That last one matters — one small good thing noticed on purpose is a dose of present tense."],
+  end:"Check the worry now against one minute ago. Grounding never argues with anxiety — it just shows the body where it actually is. Same room, quieter alarm."},
+ act: { intro:"Let's try what Steven Hayes calls defusion — not fighting the thought, stepping out of it onto the riverbank.",
+  steps:["Say the heaviest thought you're carrying, plain and blunt: \"I am ___\".",
+         "Now reword it once: \"I notice I'm having the thought that ___.\" What changes, even slightly?",
+         "One more layer: \"And I'm willing to carry that thought while I ___.\" Fill it with anything today — tea, a walk, one email."],
+  acks:["Say it again in your head — notice you can hear it without being it. That gap is the whole technique.",
+        "That slight shift you felt? That's you being the sky instead of the weather.",
+        "That's willingness — ACT's quiet superpower: not liking the discomfort, but making room for it while living anyway."],
+  end:"You just did in three minutes what takes weeks in therapy — made a thought smaller without deleting it. You are the one noticing, never the thing noticed."},
+ scale: { intro:"Let's make the invisible visible for a second — this scale question comes straight out of motivational interviewing.",
+  steps:["Zero is the worst it could possibly be, ten is genuinely okay again. What number is tonight?",
+         "Now my favourite follow-up: what's keeping it off the floor? What's stopping it being lower than it is?"],
+  acks:["Numbers are honest when adjectives fail. Let's use it.",
+        "That answer is evidence — depression reports only the number, never the reasons holding it up."],
+  end:"Whatever the number: you just measured a moving thing, and moving things can be steered. Tomorrow night, ask again — direction matters more than altitude."},
+ activate: { intro:"Depression shrinks your world by making everything optional until nothing is. Behavioral activation is how therapists reverse it — action first, motivation later. Deliberately tiny.",
+  steps:["Pick ONE thing before tomorrow evening that takes under ten minutes: sunlight, one dish, one text, one stretch. It should feel almost embarrassingly small. What is it?",
+         "When exactly will you do it, and what happens right before it? (The trigger does the remembering so you don't have to.)",
+         "Last piece: after you do it — even badly — note one word about how you feel. That's the data that argues with the mood."],
+  acks:["Small enough to survive a bad day — that's the entire art of it.",
+        "Locked to a moment, so it has a real chance of actually happening.",
+        "And the one-word note matters: depression predicts nothing will feel good, and the note is how you audit the prophecy."],
+  end:"Behavioral activation runs on boring repetition, not inspiration. Do the tiny thing badly on purpose — half-done is evidence, and evidence compounds."}
+}
 };
 
-function sgMem(){ if(!state.sageMem) state.sageMem = {cat:null, topic:null, pending:null, asked:[], hist:[], turns:0, lastQuote:"", lastOpener:"", lastCore:""}; return state.sageMem; }
+function sgMem(){ if(!state.sageMem) state.sageMem = {cat:null, topic:null, pending:null, asked:[], hist:[], turns:0, lastQuote:"", lastOpener:"", lastCore:"", tx:null, scaleNum:null}; return state.sageMem; }
 function sgNorm(raw){ return raw.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, " ").trim(); }
 function sgFill(t, v){
   return String(t).replace(/\{nm\}/g, v.nm||"").replace(/\{q\}/g, v.q||"").replace(/\{x\}/g, v.x||"").replace(/\{w\}/g, v.w||"");
@@ -1598,11 +1681,18 @@ function sgLive(raw, s, nm){
       if(a.act === "music") setTimeout(()=>goto("music"), 900);
       if(a.act === "wellness") setTimeout(()=>goto("wellness"), 900);
       if(a.act === "remind"){ state.reminders.push({id:"s"+Date.now(), time:"21:45", icon:"🐨", label:"Wind down · screens off", enabled:true, firedOn:""}); save(); renderMore(); renderMiniReminders(); }
+      if(a.act && a.act.indexOf("tx:") === 0){
+        const k = a.act.slice(3);
+        mem.tx = {kind:k, step:0};
+        return SGX.TX[k].intro + " " + SGX.TX[k].steps[0];
+      }
       return a.text;
     }
   }
   if(ackYes) { mem.pending = null; return sgFill(sgPick2(SGX.YESVAGUE, mem.lastOpener), v); }
-  if(ackNo)  { mem.pending = null; return sgFill(sgPick2(SGX.NOACK, mem.lastOpener), v); }
+  if(ackNo)  { mem.pending = null; mem.tx = null; return sgFill(sgPick2(SGX.NOACK, mem.lastOpener), v); }
+
+  if(mem.tx && SGX.TX[mem.tx.kind]){ const txr = sgTxStep(raw, s, mem, nm); if(txr) return txr; }
 
   if(/^(hi|hii+|hello|hey|heya|yo|hola|salaam|salam|namaste|sup|morning|evening|good morning|good evening)\b/.test(s) && s.length < 22)
     return sgFill(mem.turns > 3 ? pick([`Back again{nm} — good. My branch's warm. What's the update since last time?`, `You came back. That itself takes something{nm}. What's present for you now?`]) : sgPick2([`Hello{nm} 🌸 I was hoping you'd drop by. What's the weather like inside today?`, `Hey{nm} 💜 I'm settled in on my branch. What's alive for you right now — good, heavy, or complicated?`, `There you are{nm}. Whatever today handed you, we can look at it together. How's the heart?`], mem.lastOpener), v);
@@ -1611,7 +1701,7 @@ function sgLive(raw, s, nm){
   if(qt === "datetime"){ const d = new Date(); return `It's ${d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})} on ${d.toLocaleDateString([], {weekday:"long", day:"numeric", month:"long"})}. And whatever hour it is, you spending a minute of it here is time spent well.`; }
   if(qt === "identity") return sgFill(pick([`I'm Sage — your koala companion in this app. Not a human, and I won't pretend to be one. What I genuinely offer: unlimited patience, zero judgement, and total privacy, because everything stays on this device. I can't replace a therapist or a friend's hug — but I can sit with you at 3am, guide your breathing, plan a gentler day, or find the right song. So: how are you, really?`, `A wise-ish koala with absolutely nowhere else to be 🐨 I'm built for listening, breathing with you, finding music, and telling you the honest truth. And if typing ever feels like too much, tap 🎙️ and just talk.`]), v);
   if(qt === "askSage") return sgFill(`Steady, and grateful to be asked — it's genuinely nice when someone checks in on the check-in person. ${mem.lastQuote ? `More importantly: last time you said "${mem.lastQuote.slice(0,60)}". I'm still holding that thread. How's it sitting now?` : `But your turn is the only clock I actually care about. How are you today?`}`, v);
-  if(qt === "caps") return sgFill(`Here's my honest capability list: I can sit with you while you talk and help you find what you're actually feeling. I can guide your breathing, point you to music from all over the world, open your journal for a brain-dump, set reminders (sleep, meals, walks), sketch gentle exercise plans, and I'll always tell you when something needs a human professional rather than a koala. What I genuinely can't do: replace a therapist, or your own judgment about your life. Which of those is useful right now?`, v);
+  if(qt === "caps") return sgFill(`Here's my honest capability list: I can sit with you while you talk and help you find what you're actually feeling. I can guide your breathing, and I hold real therapeutic tools adapted from the major schools — CBT thought-checks, DBT-style 5-4-3-2-1 grounding, ACT defusion, behavioural activation and motivational-interviewing scales — I'll walk you through any of them step by step. I can point you to music from all over the world, open your journal for a brain-dump, set reminders (sleep, meals, walks), sketch gentle exercise plans, and speak everything aloud if reading is hard. And I'll always tell you when something needs a human professional rather than a koala. What I genuinely can't do: replace a therapist, or your own judgment about your life. Which tool is useful right now?`, v);
   if(qt === "define"){
     const keys = Object.keys(SGX.KNOW);
     for(const k of keys){ if(s.includes(k) || s.replace(/s\b/g,"").includes(k.replace(/s\b/g,""))) return SGX.KNOW[k]; }
@@ -1700,6 +1790,9 @@ function sgLive(raw, s, nm){
   if(mixed) parts.push(`And you named two things at once — ${mixed[0]} and ${mixed[1]}. That's not a contradiction, that's simply what being human sounds like when it's honest.`);
   else if(top) parts.push(sgPick2(SGX.CORE[top] || SGX.CORE.sad, mem.lastCore));
   if(topic && !POS[top]) parts.push(SGX.TOPICNOTE[topic]);
+  const dist = sgDistortion(s);
+  if(dist && top && !POS[top] && !mem.tx && Math.random() < .8) parts.push(`Careful — that phrasing is textbook ${dist.name}: ${dist.note}`);
+  else if(top && !POS[top] && !mixed && !dist && Math.random() < .25) parts.push(pick(SGX.WIS));
 
   if(lift){
     const then = mem.lastQuote ? `"${mem.lastQuote.slice(0,52)}"` : "how it was a little while ago";
@@ -1715,8 +1808,11 @@ function sgLive(raw, s, nm){
   if(!pool.length) pool = SGX.CATQ.open;
   const question = sgAsk(mem, pool);
 
-  const offer = {anxious:"breathe", sad:"talk", tired:"walk", sleepless:"reminder", numb:"breathe", angry:"journal", confused:"talk", lonely:"talk"}[top];
-  if(offer && !POS[top] && !lift && !mixed && Math.random() < .6) mem.pending = offer;
+  if(!mem.tx){
+    const offerPool = {anxious:["breathe","ground","ground","talk"], sad:["talk","cbt","activate"], numb:["ground","activate","breathe"], angry:["journal","cbt"], confused:["actdef","scale","talk"], tired:["walk","activate"], lonely:["talk","activate"], sleepless:["reminder","ground"]}[top];
+    if(offerPool && !POS[top] && !lift && !mem.pending && Math.random() < .65) mem.pending = pick(offerPool);
+  }
+  if(mem.pending) parts.push(`Quick offer — say "yes" and I'll ${{breathe:"open the breathing circle", journal:"open your journal", music:"put something soft on", walk:"point you at a ten-minute sunshine walk", reminder:"set the 21:45 wind-down nudge", talk:"just keep unravelling this with you", cbt:"walk you through a four-step CBT thought-check on the heaviest one", ground:"run 5-4-3-2-1 grounding with you, senses first", actdef:"try an ACT defusion move — making the thought smaller without deleting it", scale:"do a quick zero-to-ten gut check, motivational-interviewing style", activate:"pick one deliberately tiny action for before tomorrow evening"}[mem.pending]} — right here, no ceremony.`);
 
   if(top) { mem.hist.push(top); if(mem.hist.length > 10) mem.hist.shift(); mem.cat = top; }
   if(topic) mem.topic = topic;
@@ -1729,6 +1825,32 @@ function sgLive(raw, s, nm){
     .filter(p => p)
     .map(p => /[.?!…]$/.test(p) ? p : p + ".");
   return sentences.join(" ");
+}
+
+function sgDistortion(s){ for(const d of SGX.DIST){ if(d.rx.test(s)) return d; } return null; }
+function sgTxStep(raw, s, mem, nm){
+  const t0 = s.trim();
+  if(/^(stop|quit|cancel|skip|enough|back off)\b/.test(t0) && t0.length < 24){
+    mem.tx = null; mem.pending = null;
+    return `Closed — nothing follows you out of this exercise, no homework guilt. ${pick(SGX.CLOSERS)}`;
+  }
+  const tx = SGX.TX[mem.tx.kind]; if(!tx){ mem.tx = null; return null; }
+  const i = mem.tx.step;
+  const ans = String(raw).trim().replace(/\s+/g," ").slice(0,90);
+  const ack = tx.acks ? (tx.acks[Math.min(i, tx.acks.length-1)] || "") : "";
+  if(mem.tx.kind === "scale" && i === 0){
+    const n = (s.match(/\b(10|[0-9])\b/)||[])[1];
+    if(n === undefined) return `A number is hard when everything's fog — that's okay. Zero is worst it could be, ten is genuinely okay again. What's tonight?`;
+    mem.tx.scaleNum = +n;
+    mem.tx.step = 1;
+    return `${ack} You named ${n} of ten. ${+n > 4 ? "That means real weight is already holding you above the floor." : "And even at that depth, it isn't zero — which means something is still working for you."} ${tx.steps[1]}`;
+  }
+  if(i + 1 >= tx.steps.length){
+    mem.tx = null;
+    return `${ack}${ans && ans.length < 70 ? " — hold that, it matters." : ""} ${tx.end} ${pick(SGX.CLOSERS)}`.replace(/\s+/g," ").trim();
+  }
+  mem.tx.step = i + 1;
+  return `${ack} ${tx.steps[i+1]}`.replace(/\s+/g," ").trim();
 }
 
 /* ==================== 8c. LUMEN — independent on-device insight bot ==================== */
@@ -1822,6 +1944,163 @@ function lumenClear(){
 function lumenToggle(){
   const L = lum(); L.on = !L.on; save(); renderLumen();
   toast(L.on? "Lumen is watching again — on-device only 🧭" : "Lumen paused. Nothing new is recorded.", "🧭");
+}
+
+/* ==================== 8e. VOICE FOR ALL — accessibility engine ==================== */
+function a11y(){ if(!state.a11y) state.a11y = defaultState().a11y; return state.a11y; }
+let sayQ = [], sayBusy = false;
+function sayLoud(text){
+  if(!("speechSynthesis" in window) || text == null) return;
+  const clean = String(text).replace(/[\p{Extended_Pictographic}]/gu,"").replace(/\s+/g," ").trim().slice(0,520);
+  if(!clean) return;
+  sayQ.push(clean); if(sayQ.length > 6) sayQ = sayQ.slice(-6);
+  if(!sayBusy) sayPump();
+}
+function sayPump(){
+  const t = sayQ.shift();
+  if(!t){ sayBusy = false; return; }
+  sayBusy = true;
+  const A = a11y();
+  const u = new SpeechSynthesisUtterance(t);
+  u.rate = A.rate || .95; u.pitch = 1.05;
+  if(voiceChosen) u.voice = voiceChosen;
+  u.lang = voiceChosen ? voiceChosen.lang : (SR_LANG[lang] || "en-US");
+  u.onend = u.onerror = ()=>{ sayBusy = false; if(sayQ.length) sayPump(); };
+  speechSynthesis.speak(u);
+}
+function hush(){ sayQ.length = 0; sayBusy = false; try{ speechSynthesis.cancel(); }catch(e){} }
+const VIEW_DESC = {
+  home:"Home. Mood check-in, your day, and widgets.",
+  assistant:"Talk with Sage. The conversation, the typing field, the voice button and send.",
+  wellness:"Wellness. Breathing circle and exercise plans.",
+  music:"Music. Calm sounds, the theme picker, and the artist library.",
+  journal:"Journal. Space to write or dictate, and your saved entries.",
+  more:"Care and community. Voice settings, reminders, Lumen, reviews, security and languages."
+};
+function a11yAnnounce(view){ const A = a11y(); if(A.sr || A.cmd) sayLoud("Opened " + (VIEW_DESC[view] || view)); }
+let a11yTapBound = false;
+function a11yTapBind(){
+  if(a11yTapBound) return; a11yTapBound = true;
+  document.addEventListener("pointerup", e=>{
+    if(!a11y().sr || !e.target || !e.target.closest) return;
+    const el = e.target.closest("button, a, .msg, .tab, .qp, .jentry, .widget, .artist-card, h2, h3, input, textarea, select");
+    if(!el) return;
+    let label;
+    if(el.tagName === "INPUT") label = el.type === "password" ? "Password field" : (el.getAttribute("aria-label") || el.placeholder || el.type || "input");
+    else if(el.tagName === "TEXTAREA") label = el.placeholder || "text box";
+    else label = (el.getAttribute && el.getAttribute("aria-label")) || el.textContent;
+    label = (label || "").trim().replace(/\s+/g," ").slice(0,90);
+    if(label) sayLoud(label);
+  }, true);
+}
+/* voice commands — hands-free navigation */
+let vcRecog = null;
+function vcStart(){
+  if(!SRc || vcRecog) return;
+  vcRecog = new SRc();
+  vcRecog.lang = SR_LANG[lang] || "en-US";
+  vcRecog.continuous = true; vcRecog.interimResults = false; vcRecog.maxAlternatives = 1;
+  vcRecog.onresult = e => { for(const res of e.results){ if(res.isFinal) vcHandle(res[0].transcript); } };
+  vcRecog.onerror = ev => {
+    if(ev.error === "not-allowed" || ev.error === "service-not-allowed"){
+      a11y().cmd = false; save(); renderA11y();
+      toast("Microphone permission is needed for voice commands 🎙️");
+    }
+  };
+  vcRecog.onend = ()=>{ vcRecog = null; if(a11y().cmd) setTimeout(()=>{ if(a11y().cmd) vcStart(); }, 600); };
+  try{ vcRecog.start(); }catch(e){}
+}
+function vcStop(){ if(vcRecog){ const r = vcRecog; vcRecog = null; try{ r.onend = null; r.abort(); }catch(e){} } }
+function vcHandle(t){
+  t = sgNorm(t || ""); if(!t) return;
+  if(/\b(stop|quiet|silence|shhh)\b/.test(t)){ hush(); return; }
+  if(/\b(help|commands|command list|what can i say)\b/.test(t)){
+    sayLoud("Voice commands: go home, talk to Sage, music, journal, wellness, more. Actions: log water, mood happy, sad, or tired, next theme, read reminders, add reminder, read screen, read last, and stop.");
+    return;
+  }
+  /* ---- app actions beyond navigation ---- */
+  if(/log (a )?water|water (please|logged)|add water|drank water/.test(t)){
+    if(!state.water || state.water.d !== dayKey()) state.water = {d:dayKey(), n:0};
+    state.water.n = Math.min(8, state.water.n + 1); save(); renderWidgets();
+    sayLoud("Glass " + state.water.n + " of 8 logged. Keep going — your body will thank you.");
+    return;
+  }
+  if(/\bnext theme\b|\bswitch theme\b|\banother theme\b/.test(t)){
+    const list = THEMES.map(x=>x.id); const ni = (list.indexOf(state.theme||"grove")+1) % list.length;
+    switchTheme(list[ni]); sayLoud("Switched the theme music to " + THEMES[ni].name + ".");
+    return;
+  }
+  if(/(deep|calm|smooth) theme|theme (deep|calm|ocean|night|velvet)/.test(t)){
+    const want = /night/.test(t)?"night":/velvet/.test(t)?"velvet":/ocean/.test(t)?"ocean":/deep/.test(t)?"deep":"grove";
+    switchTheme(want); sayLoud("Theme set to " + themeById(want).name + "."); return;
+  }
+  if(/\bmood\b|\bi feel\b/.test(t) && /(happy|sad|ok|okay|good|fine|tired|anxious|calm|angry|grateful|low|great|meh|awful|stressed|so-so)/.test(t)){
+    const map = {great:"great", happy:"great", good:"great", okay:"okay", ok:"okay", fine:"okay", calm:"okay", grateful:"okay", stressed:"anxious", anxious:"anxious", meh:"meh", "so-so":"meh", tired:"meh", sad:"sad", low:"sad", awful:"sad", angry:"angry"};
+    const key = Object.keys(map).find(k=>new RegExp("\\b"+k+"\\b").test(t));
+    if(key){
+      state.moods.push({d:dayKey(), m:map[key]}); save(); renderWidgets();
+      if(typeof updateStreak === "function") updateStreak();
+      sayLoud("Mood logged as " + map[key] + " for today. Thank you for checking in with yourself."); return;
+    }
+  }
+  if(/add reminder|new reminder|remind me/.test(t)){ goto("more"); sayLoud("Opening the reminders section. There's a box to type the label and a time picker — or tell Sage what and when, like: remind me to stretch at six."); return; }
+  if(/what time|the time/.test(t)){ const d=new Date(); return sayLoud("It's " + d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}) + "."); }
+  if(/what day|the date|today'?s date/.test(t)){ const d=new Date(); return sayLoud("Today is " + d.toLocaleDateString([], {weekday:"long", day:"numeric", month:"long"}) + "."); }
+  if(/read (what i|my) (typed|input)|read the (input|box)/.test(t)){ const inp = $("#chat-input"); return sayLoud(inp && inp.value.trim() ? "You typed: " + inp.value.trim() : "The message box is empty."); }
+  if(/\bsend\b|\bpost (that|it|this)\b/.test(t)){ const inp = $("#chat-input"); if(inp && inp.value.trim()){ const m = inp.value; inp.value=""; goto("assistant"); userSend(m); sayLoud("Sending that to Sage now."); } else sayLoud("There's nothing in the message box to send."); return; }
+  if(/read (the )?(screen|page)|what('?s| is) on screen/.test(t)) return vcReadScreen();
+  if(/read last|repeat|say (that )?again/.test(t)){
+    const last = [...state.chat].reverse().find(c=>c.who === "bot");
+    return sayLoud(last ? last.text : "There's no message from Sage yet to repeat.");
+  }
+  if(/read reminders?|any reminders/.test(t)){
+    const rs = state.reminders.filter(r=>r.enabled);
+    return sayLoud(rs.length ? "You have " + rs.length + " reminders. " + rs.map(r=>r.label + " at " + r.time).join(". ") : "No reminders are set right now.");
+  }
+  if(/\b(go |open |back to |take me to )?(home|dashboard|start)\b/.test(t)) return goto("home");
+  if(/\b(sage|chat|talk|assistant)\b/.test(t)) return goto("assistant");
+  if(/\bmusic\b|\bsongs?\b/.test(t)) return goto("music");
+  if(/\bjournal\b|\bwrite\b|\bwriting\b/.test(t)) return goto("journal");
+  if(/\bwellness\b|\bexercise\b|\bbreath\w*\b|\bworkout\b/.test(t)) return goto("wellness");
+  if(/\bmore\b|\bsettings\b|\breminders?\b|\blanguage\b|\bsecurity\b/.test(t)) return goto("more");
+  if(/thank/.test(t)) return sayLoud("Anytime. That is what I am here for.");
+}
+function vcReadScreen(){
+  const view = document.querySelector(".view.active"); if(!view) return;
+  const title = ((view.querySelector(".view-title")||{}).textContent||"").trim();
+  const heads = [...view.querySelectorAll("h3")].slice(0,8).map(h=>h.textContent.trim().replace(/\s+/g," ")).filter(Boolean);
+  sayLoud(title + (heads.length ? ". Sections: " + heads.join(", ") + "." : ""));
+  const paras = [...view.querySelectorAll("p")].slice(0,5).map(p=>p.textContent.trim().replace(/\s+/g," ")).filter(x=>x.length > 20);
+  if(paras.length) sayLoud(paras.join(" "));
+  const msgs = [...view.querySelectorAll(".msg")].slice(-3).map(m=>m.textContent.trim());
+  if(msgs.length) sayLoud("Latest messages. " + msgs.join(" Then: "));
+}
+function renderA11y(){
+  const A = a11y();
+  const vr = $("#a11y-vr"), sr = $("#a11y-sr"), cmd = $("#a11y-cmd"), rate = $("#a11y-rate"), pill = $("#a11y-state");
+  if(vr) vr.checked = A.vr !== false;
+  if(sr) sr.checked = !!A.sr;
+  if(cmd){
+    cmd.checked = !!A.cmd;
+    if(!SRc){ cmd.disabled = true; cmd.closest(".a11y-row").classList.add("dim"); cmd.closest(".a11y-row").title = "This browser doesn't support speech recognition"; }
+  }
+  if(rate) rate.value = Math.round((A.rate || .95)*100);
+  if(pill) pill.textContent = [A.vr!==false?"speaks replies":"", A.sr?"tap-reads":"", A.cmd?"voice-nav":""].filter(Boolean).join(" · ") || "quiet";
+  a11yTapBind();
+}
+function a11yBind(){
+  const vr = $("#a11y-vr"); if(!vr || vr.dataset.bound) return; vr.dataset.bound = "1";
+  const sr = $("#a11y-sr"), cmd = $("#a11y-cmd"), rate = $("#a11y-rate"), test = $("#btn-a11y-test");
+  vr.onchange = ()=>{ a11y().vr = vr.checked; if(!vr.checked) hush(); save(); renderA11y(); if(vr.checked) sayLoud("Sage will speak replies out loud now."); };
+  sr.onchange = ()=>{ a11y().sr = sr.checked; save(); renderA11y(); if(sr.checked) sayLoud("Tap reading on. Touch anything and I will name it as it works."); else hush(); };
+  cmd.onchange = ()=>{
+    a11y().cmd = cmd.checked; save();
+    if(cmd.checked){ sayLoud("Voice navigation on. Say help any time for the command list."); vcStart(); }
+    else { vcStop(); hush(); }
+    renderA11y();
+  };
+  rate.oninput = ()=>{ a11y().rate = rate.value/100; save(); };
+  test.onclick = ()=>{ hush(); sayLoud("This is Serenity speaking. If you can hear this clearly, then every reply, every button, and every page can be spoken to you. Say help at any time for voice commands."); };
 }
 
 
@@ -2173,7 +2452,7 @@ function updateStreak(){
 
 /* ============================ 12. REMINDERS ============================ */
 function toMin(hhmm){ const [h,m] = hhmm.split(":").map(Number); return h*60+m; }
-function renderMore(){ renderReminderList(); renderReviews(); renderLumen();
+function renderMore(){ renderReminderList(); renderReviews(); renderLumen(); renderA11y(); a11yBind();
   const bv=$("#btn-lumen-view"), bc=$("#btn-lumen-clear"), bt=$("#btn-lumen-toggle");
   if(bv) bv.onclick = lumenShowAll; if(bc) bc.onclick = lumenClear; if(bt) bt.onclick = lumenToggle;
 }
