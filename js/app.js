@@ -614,6 +614,8 @@ function defaultState(){
     widgets:["clock","water","mood7","quote"], gratitudes:[], water:{d:"",n:0},
     security:{pin:null, salt:null},
     journal:[], moods:[], reminders:[], todayChecks:{}, reviews:[],
+    theme:"grove", themeVol:.16,
+    lumen:{on:true, since:Date.now(), moods:[], topics:{}, words:{}, facts:[], events:{chats:0,entries:0,breaths:0}},
     chat:[], streak:{last:"", count:0}, created:Date.now()
   };
 }
@@ -1324,6 +1326,7 @@ function sageRespond(raw){
     return `${nm?state.name+", ":""}thank you for trusting me with this. What you're feeling is real pain — and pain this heavy should not be carried alone, and it doesn't have to be forever.\n\nPlease reach a human right now who can stay with you:\n🌍 findahelpline.com — free, confidential helplines in your language and country\n📞 Or your local emergency number.\n\nI'm still right here with you. Can you do one thing for me: drink a glass of water while you find that number? You matter — to me in this little corner of the world, and to people who haven't had the chance to meet you yet.`;
   }
 
+  lumTrack(raw, s);
   return sgLive(raw, s, nm);
 }
 
@@ -1728,6 +1731,99 @@ function sgLive(raw, s, nm){
   return sentences.join(" ");
 }
 
+/* ==================== 8c. LUMEN — independent on-device insight bot ==================== */
+const LUMEN_CAT = {sad:"🌧️ low", anxious:"⚡ anxious", angry:"🔥 angry", lonely:"🌑 lonely", ashamed:"🥀 ashamed",
+  tired:"😴 drained", numb:"🌫️ numb", confused:"🌀 unsure", sleepless:"🌙 sleepless", grief:"🕯️ grieving",
+  hopeful:"🌤️ hopeful", loved:"💜 loved"};
+function lum(){ if(!state.lumen) state.lumen = defaultState().lumen; return state.lumen; }
+function lumFact(f){ const L=lum(); if(!L.facts.includes(f)){ L.facts.push(f); if(L.facts.length>40) L.facts.shift(); } }
+function lumTrack(raw, s){
+  const L = lum(); if(!L.on) return;
+  L.events.chats++;
+  const hits = sgEmotions(s); const cand = {};
+  for(const h of hits){ if(!h.neg) cand[h.cat] = (cand[h.cat]||0) + h.val; }
+  let top = null, tv = 0;
+  for(const k in cand){ if(cand[k] > tv){ top = k; tv = cand[k]; } }
+  if(top){ L.moods.push({d:dayKey(), cat:top}); if(L.moods.length>400) L.moods.shift(); }
+  const topic = sgTopic(s);
+  if(topic) L.topics[topic] = (L.topics[topic]||0)+1;
+  for(const w of (s.match(/[a-z']{5,}/g)||[])){ if(!SGX.STOP.has(w)) L.words[w] = (L.words[w]||0)+1; }
+  if(Object.keys(L.words).length > 300){
+    L.words = Object.fromEntries(Object.entries(L.words).sort((a,b)=>b[1]-a[1]).slice(0,150));
+  }
+  const nmF = raw.match(/my name is ([A-Za-z'-]{2,20})/i);   if(nmF) lumFact("Name: "+nmF[1]);
+  const age = raw.match(/i(?:'m| am)? ?(\d{1,2}) years? old/i); if(age) lumFact("Age: "+age[1]);
+  const loc = raw.match(/i(?:'m| am) (?:from|living in|in) ([A-Za-z ]{3,25})/i); if(loc) lumFact("From: "+loc[1].trim());
+  const wrk = raw.match(/i work (?:as|at) ([^.!?\n]{3,50})/i);  if(wrk) lumFact("Work: "+wrk[1].trim());
+  const st  = raw.match(/i(?:'m| am) (?:a|an) (student|teacher|nurse|doctor|engineer|designer)/i); if(st) lumFact("Is a "+st[1]);
+  save();
+}
+function lumInsights(){
+  const L = lum(); const out = [];
+  const recent = L.moods.slice(-30);
+  if(recent.length >= 3){
+    const tally = {}; recent.forEach(m=> tally[m.cat]=(tally[m.cat]||0)+1);
+    const heavy = Object.entries(tally).sort((a,b)=>b[1]-a[1])[0];
+    out.push(`Most of what you've shared lately reads as ${LUMEN_CAT[heavy[0]]||heavy[0]} (${heavy[1]} of your last ${recent.length} messages).`);
+    const HALF = Math.floor(recent.length/2);
+    const POSC = {hopeful:1, loved:1};
+    const lift = recent.slice(HALF).filter(m=>POSC[m.cat]).length - recent.slice(0,HALF).filter(m=>POSC[m.cat]).length;
+    if(lift > 0) out.push("There are more lighter moments in your recent messages than earlier ones — that direction matters.");
+  }
+  const tt = Object.entries(L.topics).sort((a,b)=>b[1]-a[1]);
+  if(tt.length) out.push(`The space your thoughts keep returning to is "${tt[0][0]}" — ${tt[0][1]} mention${tt[0][1]>1?"s":""}.`);
+  const days = {};
+  L.moods.forEach(m=>{ days[m.d]=(days[m.d]||0)+1; });
+  const activeDays = Object.keys(days).length;
+  if(activeDays > 1) out.push(`You've opened up across ${activeDays} different days — that's a pattern of showing up for yourself.`);
+  if(state.streak.count > 2) out.push(`Your self-care streak is at ${state.streak.count} days. Lumen notes streaks as evidence, not luck.`);
+  if(!out.length) out.push("Lumen is still listening for patterns — it needs a few conversations or journal entries before it has anything honest to say.");
+  return out;
+}
+function renderLumen(){
+  const L = lum(); const box = $("#lumen-body"); if(!box) return;
+  const pill = $("#lumen-state"); if(pill){ pill.textContent = L.on ? "watching · on-device" : "paused"; pill.classList.toggle("off", !L.on); }
+  const tog = $("#btn-lumen-toggle"); if(tog) tog.textContent = L.on ? "Pause Lumen" : "Wake Lumen";
+  if(!L.on){ box.innerHTML = `<p class="muted small">Lumen is paused — nothing new is being recorded. Everything it already knows is still here, and still yours.</p>`; return; }
+  const days = Math.max(1, Math.round((Date.now()-L.since)/864e5));
+  const words = Object.entries(L.words).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([w,n])=>`<span class="lum-word">${w} <i>×${n}</i></span>`).join("");
+  const topics = Object.entries(L.topics).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([t,n])=>`<span class="lum-topic">${t} <i>${n}</i></span>`).join("");
+  const last7 = [];
+  for(let i=6;i>=0;i--){ const d = new Date(Date.now()-i*864e5).toISOString().slice(0,10);
+    const ms = L.moods.filter(m=>m.d===d); const cat = ms.length ? ms[ms.length-1].cat : null;
+    last7.push(`<div class="lum-bar" title="${d}${cat?": "+cat:""}"><span class="lum-bar-fill ${cat||""}">${cat? (LUMEN_CAT[cat]||"")[0] : "·"}</span></div>`); }
+  box.innerHTML = `
+    <p class="lum-line">Tracking for <b>${days} day${days>1?"s":""}</b> · <b>${L.events.chats}</b> conversations · <b>${L.events.entries}</b> journal entries · <b>${L.events.breaths}</b> breathing sessions</p>
+    <div class="lum-week">${last7.join("")}</div>
+    ${topics? `<p class="lum-line"><b>Recurring topics:</b> ${topics}</p>`:""}
+    ${words? `<p class="lum-line"><b>Your frequent words:</b> ${words}</p>`:""}
+    ${L.facts.length? `<p class="lum-line"><b>Personal facts you've shared:</b> ${L.facts.map(f=>`<span class="lum-topic">${f}</span>`).join("")}</p>`:""}
+    <div class="lum-insights">${lumInsights().map(i=>`<p>🧭 ${i}</p>`).join("")}</div>`;
+}
+function lumenShowAll(){
+  const L = lum();
+  const rows = [
+    ["Identity facts", L.facts.length? L.facts.join(" · ") : "—"],
+    ["Name on file", state.name || "—"],
+    ["Language", state.lang],
+    ["Since", new Date(L.since).toLocaleString()],
+    ["Event counts", JSON.stringify(L.events)],
+    ["Topic ledger", Object.entries(L.topics).map(([k,v])=>`${k}: ${v}`).join(" · ") || "—"],
+    ["Frequent words", Object.entries(L.words).sort((a,b)=>b[1]-a[1]).slice(0,30).map(([k,v])=>`${k}(${v})`).join(", ") || "—"],
+    ["Mood timeline (last 40)", L.moods.slice(-40).map(m=>`${m.d}:${m.cat}`).join(" · ") || "—"]
+  ];
+  openModal("🧭 Everything Lumen knows", `<p class="muted small">This is the complete file — nothing else exists, and none of it leaves this device.</p>
+    <div class="lum-dump">${rows.map(([k,v])=>`<p><b>${k}</b><br>${v}</p>`).join("")}</div>`);
+}
+function lumenClear(){
+  if(!confirm("Erase Lumen's entire profile? Sage's memory of your chats stays intact.")) return;
+  state.lumen = defaultState().lumen; save(); renderLumen(); toast("Lumen starts fresh 🌱","🧭");
+}
+function lumenToggle(){
+  const L = lum(); L.on = !L.on; save(); renderLumen();
+  toast(L.on? "Lumen is watching again — on-device only 🧭" : "Lumen paused. Nothing new is recorded.", "🧭");
+}
+
 
 /* ============================ 9. WELLNESS ============================ */
 function exById(id){ return EXERCISES.find(e=>e.id===id); }
@@ -1804,6 +1900,7 @@ function startBreathing(){
   const tick = setInterval(()=>{
     left--; count.textContent = left;
     if(left<=0){ clearInterval(cycle); clearInterval(tick); breathTimer=null; $("#breath-overlay").hidden = true;
+      { const L = lum(); if(L.on){ L.events.breaths++; save(); } }
       toast("Well done — one minute of calm 🌬️","🌬️"); }
   }, 1000);
   breathTimer = {cycle, tick};
@@ -1816,6 +1913,17 @@ function renderMusic(){
   const row = $("#sound-row");
   row.innerHTML = SOUNDS.map(s=>`<button class="sound-btn" data-sound="${s.id}"><span>${s.icon}</span>${s.label}</button>`).join("");
   row.querySelectorAll(".sound-btn").forEach(b=> b.onclick = ()=> toggleSound(b.dataset.sound, b));
+  const chips = $("#theme-chips");
+  if(chips){
+    chips.innerHTML = THEMES.map(t=>`<button class="tchip ${t.id===(state.theme||"grove")?"on":""}" data-theme="${t.id}">${t.icon} ${t.name}<i>${t.tag}</i></button>`).join("");
+    chips.querySelectorAll(".tchip").forEach(b=> b.onclick = ()=> switchTheme(b.dataset.theme));
+    const now = $("#theme-now"); if(now) now.textContent = themeById(state.theme).name;
+    const sv = $("#theme-vol");
+    if(sv){
+      sv.value = Math.round((state.themeVol!=null? state.themeVol : .16)*100);
+      sv.oninput = ()=> setThemeVol(sv.value/100);
+    }
+  }
   renderGenres(); renderArtists();
 }
 function renderGenres(){
@@ -1910,10 +2018,31 @@ function stopSound(){
   activeSound = null; $("#sound-status").textContent = "idle";
 }
 
-/* ---------- Serenity theme song — slow music-box plucks over a breathing pad ---------- */
+/* ---------- Theme music — a small library of calm, smooth, deep moods ---------- */
 let theme = null;
-const THEME_MELODY = ["A4","C5","E5",null,null,"D5","C5",null,"A4",null,"E4","G4","A4",null,null,"C5",
-                      "A4",null,"G4","E4",null,"D4","E4",null,"C5",null,null,"A4","G4","A4",null,null];
+const THEMES = [
+ {id:"grove", name:"Serene Grove", icon:"🌿", tag:"music-box", step:850, wave:"sine", cutoff:1500, peak:.11, decay:2.8,
+  pad:["A2","E3"], padG:.04, sub:0,
+  mel:["A4","C5","E5",null,null,"D5","C5",null,"A4",null,"E4","G4","A4",null,null,"C5",
+       "A4",null,"G4","E4",null,"D4","E4",null,"C5",null,null,"A4","G4","A4",null,null]},
+ {id:"deep", name:"Deep River", icon:"🌊", tag:"deep", step:1150, wave:"sine", cutoff:700, peak:.10, decay:4.4,
+  pad:["A1","E2"], padG:.07, sub:.05,
+  mel:["A3","C4","E4",null,null,"D4","C4",null,"A3",null,"E3","G3","A3",null,null,"C4",
+       "A3",null,"G3","E3",null,"D3","E3",null,"C4",null,null,"A3","G3",null,"A3",null,null]},
+ {id:"velvet", name:"Velvet Dusk", icon:"🌆", tag:"smooth", step:950, wave:"triangle", cutoff:1100, peak:.075, decay:3.6,
+  pad:["F2","C3"], padG:.05, sub:0,
+  mel:["F4","A4","C5",null,"D5","C5",null,"A4",null,"G4","A4",null,null,"F4",null,null,
+       "C5","A4",null,null,"G4","A4","C5",null,"F5",null,null,"C5",null,"A4","G4",null,"F4",null]},
+ {id:"night", name:"Night Rain Hum", icon:"🌧️", tag:"deep", step:1300, wave:"sine", cutoff:560, peak:.09, decay:5.2,
+  pad:["D2","A2","F3"], padG:.06, sub:.06, swell:.03,
+  mel:["D4","F4",null,null,"A4",null,"G4",null,null,"F4","D4",null,null,null,"C4","D4",
+       null,null,"A3",null,null,"C4","D4",null,null,null,"F4",null,"D4",null,null,null]},
+ {id:"ocean", name:"Ocean Breath", icon:"🫧", tag:"smooth", step:1200, wave:"sine", cutoff:900, peak:.10, decay:4.6,
+  pad:["C3","G3"], padG:.06, sub:0, swell:.035,
+  mel:["E4","G4","C5",null,null,"D5","E5",null,"C5",null,"G4","A4",null,null,"G4","E4",
+       null,null,"A4","G4",null,null,"C5","D5",null,"E5",null,null,"G4","E4",null,"C5",null]}
+];
+function themeById(id){ return THEMES.find(x=>x.id===id) || THEMES[0]; }
 function nmToFreq(name){
   const notes = {C:0,"C#":1,D:2,"D#":3,E:4,F:5,"F#":6,G:7,"G#":8,A:9,"A#":10,B:11};
   const m = name.match(/^([A-G]#?)(\d)$/);
@@ -1922,45 +2051,68 @@ function nmToFreq(name){
 function startTheme(soft){
   if(theme && theme.playing) return;
   let ctx; try{ ctx = audioCtx(); }catch(e){ return; }
+  const T = themeById(state.theme);
+  const vol = (typeof state.themeVol === "number" ? state.themeVol : .16) * (soft ? .65 : 1);
   const master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
   const delay = ctx.createDelay(1); delay.delayTime.value = .42;
   const fb = ctx.createGain(); fb.gain.value = .26;
   const wet = ctx.createGain(); wet.gain.value = .2;
   delay.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(master);
-  const padG = ctx.createGain(); padG.gain.value = .04; padG.connect(master);
-  const pads = ["A2","E3"].map(n=>{
+  const padG = ctx.createGain(); padG.gain.value = T.padG; padG.connect(master);
+  if(T.swell){
+    const lfo = ctx.createOscillator(); lfo.type="sine"; lfo.frequency.value = .07;
+    const lg = ctx.createGain(); lg.gain.value = T.swell;
+    lfo.connect(lg); lg.connect(padG.gain); lfo.start(); theme_lfos.push(lfo);
+  }
+  const pads = T.pad.map(n=>{
     const o = ctx.createOscillator(); o.type="sine"; o.frequency.value = nmToFreq(n);
     const d = ctx.createOscillator(); d.type="sine"; d.frequency.value = .05;
     const dg = ctx.createGain(); dg.gain.value = 1.2;
     d.connect(dg); dg.connect(o.detune); o.connect(padG); o.start(); d.start();
     return [o,d];
   }).flat();
+  if(T.sub){
+    const s = ctx.createOscillator(); s.type="sine"; s.frequency.value = nmToFreq(T.pad[0]);
+    const sg = ctx.createGain(); sg.gain.value = T.sub;
+    s.connect(sg); sg.connect(master); s.start(); pads.push(s);
+  }
   let step = 0;
   const timer = setInterval(()=>{
-    const n = THEME_MELODY[step % THEME_MELODY.length]; step++;
+    const n = T.mel[step % T.mel.length]; step++;
     if(!n) return;
     const t = ctx.currentTime;
-    const o = ctx.createOscillator(); o.type = "sine"; o.frequency.value = nmToFreq(n);
-    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1500; lp.Q.value = .5;
+    const o = ctx.createOscillator(); o.type = T.wave; o.frequency.value = nmToFreq(n);
+    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = T.cutoff; lp.Q.value = .5;
     const g = ctx.createGain();
     g.gain.setValueAtTime(.0001, t);
-    g.gain.exponentialRampToValueAtTime(.11, t+.03);
-    g.gain.exponentialRampToValueAtTime(.0001, t+2.8);
+    g.gain.exponentialRampToValueAtTime(T.peak, t+.03);
+    g.gain.exponentialRampToValueAtTime(.0001, t+T.decay);
     o.connect(lp); lp.connect(g); g.connect(master); g.connect(delay);
-    o.start(t); o.stop(t+3);
-  }, 850);
-  master.gain.linearRampToValueAtTime(soft ? .28 : .65, ctx.currentTime+3);
-  theme = {playing:true, master, pads, timer, ctx};
+    o.start(t); o.stop(t+T.decay+.5);
+  }, T.step);
+  master.gain.linearRampToValueAtTime(vol, ctx.currentTime+4);
+  theme = {playing:true, master, pads, timer, ctx, T};
   if(ctx.state === "suspended") showThemeBtn();
 }
+let theme_lfos = [];
+function stopThemeLfos(){ theme_lfos.forEach(o=>{ try{ o.stop(); }catch(e){} }); theme_lfos = []; }
 function showThemeBtn(){ const b = $("#theme-btn"); if(b) b.hidden = false; }
-function softenTheme(){ if(theme && theme.playing) theme.master.gain.linearRampToValueAtTime(.2, theme.ctx.currentTime+2); }
+function softenTheme(){ if(theme && theme.playing) theme.master.gain.linearRampToValueAtTime(Math.min(.1, (state.themeVol||.16)), theme.ctx.currentTime+2); }
+function setThemeVol(v){
+  state.themeVol = v; save();
+  if(theme && theme.playing) theme.master.gain.linearRampToValueAtTime(v, theme.ctx.currentTime+.4);
+}
+function switchTheme(id){
+  state.theme = id; save();
+  if(theme && theme.playing){ stopTheme(); stopThemeLfos(); setTimeout(()=>startTheme(), 1700); }
+  renderMusic();
+}
 function stopTheme(){
   if(!theme) return;
   const {master, pads, timer, ctx} = theme;
   clearInterval(timer);
   master.gain.linearRampToValueAtTime(0, ctx.currentTime+1.2);
-  setTimeout(()=>{ pads.forEach(o=>{ try{ o.stop(); }catch(e){} }); try{ master.disconnect(); }catch(e){} }, 1500);
+  setTimeout(()=>{ pads.forEach(o=>{ try{ o.stop(); }catch(e){} }); stopThemeLfos(); try{ master.disconnect(); }catch(e){} }, 1500);
   theme = null;
 }
 
@@ -1983,6 +2135,7 @@ async function saveEntry(){
     title: title ? await encText(title) : null, body: await encText(txt)
   };
   state.journal.unshift(entry); save();
+  { const L = lum(); if(L.on){ L.events.entries++; L.moods.push({d:dayKey(), cat:"journal:"+jMood}); if(L.moods.length>400) L.moods.shift(); save(); } }
   $("#journal-text").value = ""; $("#journal-title").value = ""; jMood=null;
   $$("#jmoods button").forEach(x=>x.classList.remove("on"));
   toast(t("entrySaved")); renderEntries(); updateStreak();
@@ -2020,7 +2173,10 @@ function updateStreak(){
 
 /* ============================ 12. REMINDERS ============================ */
 function toMin(hhmm){ const [h,m] = hhmm.split(":").map(Number); return h*60+m; }
-function renderMore(){ renderReminderList(); renderReviews(); }
+function renderMore(){ renderReminderList(); renderReviews(); renderLumen();
+  const bv=$("#btn-lumen-view"), bc=$("#btn-lumen-clear"), bt=$("#btn-lumen-toggle");
+  if(bv) bv.onclick = lumenShowAll; if(bc) bc.onclick = lumenClear; if(bt) bt.onclick = lumenToggle;
+}
 $("#tile-reminders").onclick = ()=> goto("more");
 function renderReminderList(){
   const box = $("#reminder-list");

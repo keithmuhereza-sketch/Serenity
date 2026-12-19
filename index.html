@@ -187,6 +187,16 @@
           <div class="sound-row" id="sound-row"></div>
         </div>
 
+        <div class="card">
+          <div class="card-head">
+            <h3>Theme music 🎼</h3>
+            <span class="pill" id="theme-now">Serene Grove</span>
+          </div>
+          <p class="muted small">Live-composed calm moods. 🌊 ones run deep. Starts quiet — bring it up if you like.</p>
+          <div class="theme-chips" id="theme-chips"></div>
+          <label class="theme-vol"><span>🔉 volume</span><input type="range" id="theme-vol" min="4" max="60" step="1"></label>
+        </div>
+
         <h3 class="sec-title" data-i18n="artistTitle">Artists for a calm soul 🌍</h3>
         <div class="music-tabs" id="music-tabs">
           <button class="mtab active" data-mtab="all" data-i18n="tabAll">All</button>
@@ -250,6 +260,17 @@
           <textarea id="rev-text" rows="3" data-i18n-ph="revPh" placeholder="What did you love? What could be calmer?"></textarea>
           <button class="btn btn-purple" id="btn-rev-submit" data-i18n="revSubmit">Submit review</button>
           <div id="review-list"></div>
+        </div>
+
+        <div class="card" id="lumen-card">
+          <div class="card-head"><h3>🧭 Lumen — your memory bot</h3><span class="pill" id="lumen-state">watching · on-device</span></div>
+          <p class="muted small">Lumen works beside Sage: it quietly keeps track of the personal details and patterns you choose to share — moods, topics, words — so your story isn't lost between days. Everything lives in this device. Nothing is uploaded, ever.</p>
+          <div id="lumen-body"></div>
+          <div class="lumen-actions">
+            <button class="btn btn-ghost" id="btn-lumen-view">See everything Lumen knows</button>
+            <button class="btn btn-ghost" id="btn-lumen-toggle">Pause Lumen</button>
+            <button class="btn btn-ghost danger" id="btn-lumen-clear">Forget everything</button>
+          </div>
         </div>
 
         <div class="card">
