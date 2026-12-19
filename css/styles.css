@@ -400,3 +400,19 @@ input,textarea{font-family:inherit; font-size:1rem; color:var(--ink);}
 .a11y-row input[type=checkbox]{width:20px; height:20px; accent-color:var(--purple-500); cursor:pointer; flex:none;}
 .a11y-row input[type=range]{width:45%; accent-color:var(--purple-500);}
 .a11y-row.dim{opacity:.45;}
+
+/* ---------- online layer ---------- */
+.net-dot{width:9px; height:9px; border-radius:50%; display:inline-block; margin-left:6px; flex:none;}
+.net-dot.on{background:#34D399; box-shadow:0 0 0 3px rgba(52,211,153,.22); animation:netpulse 2.6s ease-in-out infinite;}
+.net-dot.off{background:#FBBF24; box-shadow:0 0 0 3px rgba(251,191,36,.22); animation:none;}
+@keyframes netpulse{0%,100%{box-shadow:0 0 0 3px rgba(52,211,153,.22);}50%{box-shadow:0 0 0 6px rgba(52,211,153,.08);}}
+.wis-line{background:linear-gradient(135deg,#F5F3FF,#EDE9FE); border-radius:14px; padding:12px 14px; margin:10px 0 4px; display:flex; flex-direction:column; gap:4px;}
+.wis-line .wq{font-size:1.02rem; line-height:1.45; color:var(--ink,#3B3654); font-style:italic;}
+.wis-line .wa{font-size:.8rem; color:#7C6FA8;}
+.net-actions{display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;}
+.net-actions .btn{flex:1; min-width:130px;}
+.wx-line{font-size:1.05rem; font-weight:700; color:var(--ink,#3B3654); margin-top:8px;}
+.wx-note{font-size:.88rem; color:#6D5F99; margin-top:3px;}
+.wx-note.dim{opacity:.7;}
+.wx-age{font-size:.72rem; color:#9C93B8; margin-top:6px;}
+#btn-sky:disabled{opacity:.5; cursor:not-allowed;}

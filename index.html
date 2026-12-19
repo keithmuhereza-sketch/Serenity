@@ -80,6 +80,7 @@
         <span class="lotus-sm">🪷</span>
         <strong>Serenity</strong>
         <span class="top-mood" id="top-mood">🌤️</span>
+        <span class="net-dot on" id="net-dot" title="Online — live extras active"></span>
       </div>
       <button class="top-chip" id="btn-settings" title="Settings">⚙️</button>
     </header>
@@ -164,6 +165,12 @@
           <div class="card-head"><h3 data-i18n="weekPlan">Your 7-day plan</h3></div>
           <div class="week-strip" id="week-strip"></div>
           <div id="day-plan"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Sky check 🌤️</h3><span class="pill" id="net-status">offline mode</span></div>
+          <p class="muted small">Matches a walk plan to the real weather. One-time location, used only for this reading — never stored beyond it, never shared.</p>
+          <div id="sky-out"></div>
+          <button class="btn btn-purple" id="btn-sky">📡 Check the sky before I walk</button>
         </div>
         <h3 class="sec-title" data-i18n="plansTitle">Gentle workout library</h3>
         <div class="ex-filter" id="ex-filter"></div>
@@ -280,6 +287,16 @@
             <button class="btn btn-ghost" id="btn-lumen-view">See everything Lumen knows</button>
             <button class="btn btn-ghost" id="btn-lumen-toggle">Pause Lumen</button>
             <button class="btn btn-ghost danger" id="btn-lumen-clear">Forget everything</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Online extras 🌐</h3><span class="pill" id="net-status2">—</span></div>
+          <p class="muted small">Serenity works fully offline. With a connection it also fetches today's wisdom, real weather for walk planning, and silent app updates. It asks nothing about you — no account, and no personal data ever leaves this device.</p>
+          <div class="wis-line" id="net-wis">Gathering today's wisdom…</div>
+          <div class="net-actions">
+            <button class="btn btn-ghost" id="btn-wis-new">🍃 New wisdom</button>
+            <button class="btn btn-ghost" id="btn-net-update">🔄 Check for updates</button>
           </div>
         </div>
 

@@ -846,6 +846,7 @@ function enterApp(){
   startReminderLoop();
   softenTheme();
   goto("home");
+  netBind();
   greetFromChat();
 }
 
@@ -1698,6 +1699,12 @@ function sgLive(raw, s, nm){
     return sgFill(mem.turns > 3 ? pick([`Back again{nm} — good. My branch's warm. What's the update since last time?`, `You came back. That itself takes something{nm}. What's present for you now?`]) : sgPick2([`Hello{nm} 🌸 I was hoping you'd drop by. What's the weather like inside today?`, `Hey{nm} 💜 I'm settled in on my branch. What's alive for you right now — good, heavy, or complicated?`, `There you are{nm}. Whatever today handed you, we can look at it together. How's the heart?`], mem.lastOpener), v);
 
   const qt = sgQuestion(s);
+  if(/\b(weather|walk forecast|sky report)\b|is it (raining|rained|sunny|cold|hot|warm|going to be nice)\b|check the (sky|weather)|how warm|what'?s it like outside|nice outside/.test(s)){
+    const city = (s.match(/(?:weather|sky|forecast)\s+(?:like\s+)?(?:in|for)\s+([a-z][a-z' .-]{1,28}?)(?=[?.!]|$)/i)||[])[1];
+    if(/new sky|again|refresh/.test(s) && !city) netCfg().wx = null;
+    return sgWeather(city ? city.trim().replace(/\s+/g, " ") : "");
+  }
+  if(/wisdom of (the|my) day|quote of (the|my) day|daily quote|give me (some )?wisdom|some wisdom|i need wisdom|wise words/.test(s)) return sgWisdom();
   if(qt === "datetime"){ const d = new Date(); return `It's ${d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})} on ${d.toLocaleDateString([], {weekday:"long", day:"numeric", month:"long"})}. And whatever hour it is, you spending a minute of it here is time spent well.`; }
   if(qt === "identity") return sgFill(pick([`I'm Sage — your koala companion in this app. Not a human, and I won't pretend to be one. What I genuinely offer: unlimited patience, zero judgement, and total privacy, because everything stays on this device. I can't replace a therapist or a friend's hug — but I can sit with you at 3am, guide your breathing, plan a gentler day, or find the right song. So: how are you, really?`, `A wise-ish koala with absolutely nowhere else to be 🐨 I'm built for listening, breathing with you, finding music, and telling you the honest truth. And if typing ever feels like too much, tap 🎙️ and just talk.`]), v);
   if(qt === "askSage") return sgFill(`Steady, and grateful to be asked — it's genuinely nice when someone checks in on the check-in person. ${mem.lastQuote ? `More importantly: last time you said "${mem.lastQuote.slice(0,60)}". I'm still holding that thread. How's it sitting now?` : `But your turn is the only clock I actually care about. How are you today?`}`, v);
@@ -2015,7 +2022,7 @@ function vcHandle(t){
   t = sgNorm(t || ""); if(!t) return;
   if(/\b(stop|quiet|silence|shhh)\b/.test(t)){ hush(); return; }
   if(/\b(help|commands|command list|what can i say)\b/.test(t)){
-    sayLoud("Voice commands: go home, talk to Sage, music, journal, wellness, more. Actions: log water, mood happy, sad, or tired, next theme, read reminders, add reminder, read screen, read last, and stop.");
+    sayLoud("Voice commands: go home, talk to Sage, music, journal, wellness, more. Actions: log water, mood happy, sad, or tired, next theme, read reminders, add reminder, read screen, read last, what's the weather, give me wisdom, and stop.");
     return;
   }
   /* ---- app actions beyond navigation ---- */
@@ -2046,6 +2053,11 @@ function vcHandle(t){
   if(/add reminder|new reminder|remind me/.test(t)){ goto("more"); sayLoud("Opening the reminders section. There's a box to type the label and a time picker — or tell Sage what and when, like: remind me to stretch at six."); return; }
   if(/what time|the time/.test(t)){ const d=new Date(); return sayLoud("It's " + d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}) + "."); }
   if(/what day|the date|today'?s date/.test(t)){ const d=new Date(); return sayLoud("Today is " + d.toLocaleDateString([], {weekday:"long", day:"numeric", month:"long"}) + "."); }
+  if(/\bweather\b|\bthe sky\b|walk forecast|is it raining|\btemperature\b/.test(t)){
+    const city = (t.match(/weather (?:like )?(?:in|for) ([a-z' .-]{2,28})/i)||[])[1];
+    return netReply(sgWeather(city ? city.trim() : ""));
+  }
+  if(/\bwisdom\b|\bquote\b/.test(t)) return netReply(sgWisdom());
   if(/read (what i|my) (typed|input)|read the (input|box)/.test(t)){ const inp = $("#chat-input"); return sayLoud(inp && inp.value.trim() ? "You typed: " + inp.value.trim() : "The message box is empty."); }
   if(/\bsend\b|\bpost (that|it|this)\b/.test(t)){ const inp = $("#chat-input"); if(inp && inp.value.trim()){ const m = inp.value; inp.value=""; goto("assistant"); userSend(m); sayLoud("Sending that to Sage now."); } else sayLoud("There's nothing in the message box to send."); return; }
   if(/read (the )?(screen|page)|what('?s| is) on screen/.test(t)) return vcReadScreen();
@@ -2104,7 +2116,201 @@ function a11yBind(){
 }
 
 
-/* ============================ 9. WELLNESS ============================ */
+/* ==================== 8f. ONLINE LAYER — hybrid online/offline ====================
+   Privacy rule: this layer only ever FETCHES public data (a quote, the sky).
+   Nothing about the user is ever sent out. Every feature degrades to cache or
+   built-in fallback when offline. */
+function netCfg(){ if(!state.net) state.net = {wis:null, wisDay:"", wx:null}; return state.net; }
+function isOnline(){ return navigator.onLine !== false; }
+const NET_WIS = [
+  ["The wound is the place where the Light enters you.", "Rumi"],
+  ["Almost everything will work again if you unplug it for a few minutes — including you.", "Anne Lamott"],
+  ["You have been assigned this mountain to show others it can be moved.", "Yehuda Berg"],
+  ["The way to get started is to quit talking and begin doing.", "Walt Disney"],
+  ["Fall seven times, stand up eight.", "Japanese proverb"],
+  ["What you seek is seeking you.", "Rumi"],
+  ["No winter lasts forever; no spring skips its turn.", "Hal Borland"],
+  ["Gratitude turns what we have into enough.", "Aesop"]
+];
+function fetchJSON(url, ms){
+  const ctrl = new AbortController();
+  const t = setTimeout(()=>ctrl.abort(), ms || 7000);
+  return fetch(url, {signal:ctrl.signal}).then(r=>{ clearTimeout(t); if(!r.ok) throw new Error("HTTP "+r.status); return r.json(); },
+    e=>{ clearTimeout(t); throw e; });
+}
+function netOwnWisdom(idx){
+  const doy = Math.floor((Date.now() - new Date(new Date().getFullYear(),0,0)) / 864e5);
+  return fetchJSON("./wisdom.json", 6000).then(arr=>{
+    if(!arr || !arr.length) throw new Error("empty wisdom.json");
+    const x = idx === undefined ? arr[doy % arr.length] : arr[Math.floor(Math.random()*arr.length)];
+    return {q:String(x.q).trim(), a:String(x.a||"Unknown").trim(), own:true};
+  }).catch(()=>null);
+}
+async function netFetchWisdom(force){
+  const N = netCfg();
+  if(!force && N.wis && N.wisDay === dayKey()) return N.wis;
+  if(!isOnline()) return N.wis;
+  let got = null;
+  try{
+    const a = await fetchJSON("https://zenquotes.io/api/today", 6000);
+    if(a && a[0] && a[0].q) got = {q:String(a[0].q).trim(), a:String(a[0].a||"Unknown").trim(), live:true};
+  }catch(e){}
+  if(!got) got = await netOwnWisdom();
+  if(got){ N.wis = got; N.wisDay = dayKey(); save(); }
+  renderNet();
+  return N.wis;
+}
+/* ---- weather (Open-Meteo: no key, no account, coordinates only) ---- */
+function wxInfo(code){
+  if(code === 0) return {e:"☀️", t:"clear sky"};
+  if(code <= 2) return {e:"🌤️", t:"mostly clear"};
+  if(code === 3) return {e:"⛅", t:"partly cloudy"};
+  if(code <= 48) return {e:"🌫️", t:"fog"};
+  if(code <= 57) return {e:"🌦️", t:"drizzle"};
+  if(code <= 67) return {e:"🌧️", t:"rain"};
+  if(code <= 77) return {e:"🌨️", t:"snow"};
+  if(code <= 82) return {e:"🌧️", t:"showers"};
+  if(code <= 86) return {e:"🌨️", t:"snow showers"};
+  return {e:"⛈️", t:"thunderstorm"};
+}
+function wxHeadline(wx){
+  const c = wx.cur, inf = wxInfo(c.weather_code||0);
+  const rain = wx.rain === null || wx.rain === undefined ? "" : " · rain " + wx.rain + "%";
+  return `${inf.e} ${Math.round(c.temperature_2m)}° (feels ${Math.round(c.apparent_temperature)}) · ${inf.t}${rain}`;
+}
+function wxAdvice(wx){
+  const c = wx.cur, rain = +wx.rain || 0;
+  if(rain >= 65) return "Rain's likely — if the walk moves indoors, dance-five counts as a walk today.";
+  if(c.weather_code >= 51 && c.weather_code <= 67) return "Light rain — a slow walk with hood up is honestly quite good for the soul. Umbrella optional.";
+  if(Math.round(c.temperature_2m) >= 30) return "Hot out — shade route, water in hand, morning or evening beats midday.";
+  if(Math.round(c.temperature_2m) <= 5) return "Cold — layers, keep moving, ten minutes still counts.";
+  return "Genuine walking sky. Ten minutes, no destination needed.";
+}
+function wxSageLine(wx){
+  const c = wx.cur, inf = wxInfo(c.weather_code||0);
+  return `The real sky where you are: ${Math.round(c.temperature_2m)} degrees, ${inf.t}${wx.rain ? ", rain " + wx.rain + "% today" : ""}. ${wxAdvice(wx)}`;
+}
+async function wxByCity(name){
+  const g = await fetchJSON("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(name) + "&count=1", 7000);
+  const hit = g && g.results && g.results[0];
+  if(!hit) throw new Error("city not found");
+  return fetchWeather({lat:hit.latitude, lon:hit.longitude, label:hit.name});
+}
+function fetchWeather(coords){
+  return new Promise((resolve, reject)=>{
+    const go = (lat, lon, label)=>{
+      fetchJSON(`https://api.open-meteo.com/v1/forecast?latitude=${(+lat).toFixed(3)}&longitude=${(+lon).toFixed(3)}&current=temperature_2m,apparent_temperature,weather_code&daily=precipitation_probability_max&timezone=auto`, 8000)
+        .then(j=>{
+          if(!j || !j.current) throw new Error("bad payload");
+          const N = netCfg();
+          N.wx = {lat:+lat, lon:+lon, label:label||"", at:Date.now(), cur:j.current,
+                  rain: j.daily && j.daily.precipitation_probability_max ? j.daily.precipitation_probability_max[0] : null};
+          save(); renderNet(); renderSky(); resolve(N.wx);
+        }).catch(reject);
+    };
+    if(coords) return go(coords.lat, coords.lon, coords.label);
+    if(!navigator.geolocation) return reject(new Error("no geolocation"));
+    navigator.geolocation.getCurrentPosition(
+      p=>go(p.coords.latitude, p.coords.longitude, ""),
+      ()=>reject(new Error("location denied")),
+      {timeout:8000, maximumAge:600000});
+  });
+}
+function netFreshWisdom(){
+  return fetchJSON("https://zenquotes.io/api/random", 6000).then(a=>{
+    if(a && a[0] && a[0].q) return {q:String(a[0].q).trim(), a:String(a[0].a||"Unknown").trim(), live:true};
+    return netOwnWisdom(true);
+  }).catch(()=>netOwnWisdom(true));
+}
+/* ---- sage-facing replies (sync; async results arrive as extra bot messages) ---- */
+function sgWisdom(){
+  const N = netCfg();
+  if(N.wis) return `Here's wisdom for right now: "${N.wis.q}" — ${N.wis.a}. ${pick(["Sit with it a moment — quotes only work when you let one land.", "Say it once out loud if you can. That's when it stops being words and starts being yours.", "I didn't pick that one at random — I fetched it, checked it was worth carrying, and brought it to you."])}`;
+  if(!isOnline()){ const w = pick(NET_WIS); return `No signal out there, so from my own pocket: "${w[0]}" — ${w[1]}. Offline never means empty in here.`; }
+  netFreshWisdom().then(x=>{
+    if(x){ N.wis = x; N.wisDay = dayKey(); save(); renderNet(); botSay(`Here it is, fresh from the wind: "${x.q}" — ${x.a}. Now saved on-device — it'll be here even offline.`); }
+    else { const w = pick(NET_WIS); botSay(`Every source is quiet right now — so take this one I keep by heart: "${w[0]}" — ${w[1]}.`); }
+  });
+  return `One moment — I'm reaching out to the wind for something worth sitting with. It'll land right here in a second.`;
+}
+function sgWeather(city){
+  const N = netCfg();
+  if(city){
+    if(!isOnline()) return N.wx ? `No internet, so I can't check ${city} — but your last sky here: ${wxSageLine(N.wx)}` : `No internet, and ${city} is out of reach — the offline walk plan in Wellness still works fine.`;
+    wxByCity(city).then(wx=>botSay(`Sky over ${city}: ${wxSageLine(wx)}`))
+      .catch(()=>botSay(`I couldn't find that place or reach the weather service — check the spelling, or allow location for your own sky.`));
+    return `Looking up the sky over ${city}… one breath.`;
+  }
+  if(N.wx && Date.now() - N.wx.at < 2*3600e3) return `${wxSageLine(N.wx)} (checked a moment ago — say \"new sky\" for a live re-check)`;
+  if(!isOnline()) return N.wx ? `Signal's out, so here's the last sky I saw: ${wxSageLine(N.wx)}` : `No internet, so I can't see the sky from here. The walk plan doesn't need it though — and a walk in unknown weather is still a walk.`;
+  fetchWeather().then(wx=>botSay(wxSageLine(wx)))
+    .catch(()=>botSay(`The sky won't talk — location may be off. You can ask me \"weather in Kampala\" style instead, naming any city.`));
+  return `Looking up the real sky where you are — allow the little location ask, and it's here in a moment.`;
+}
+/* ---- UI ---- */
+function renderNet(){
+  const dot = $("#net-dot");
+  if(dot){ dot.className = "net-dot " + (isOnline() ? "on" : "off"); dot.title = isOnline() ? "Online — live extras active" : "Offline — everything on-device still works"; }
+  const txt = isOnline() ? "connected" : "offline mode";
+  const s1 = $("#net-status"); if(s1) s1.textContent = txt;
+  const s2 = $("#net-status2"); if(s2) s2.textContent = txt;
+  const w = $("#net-wis");
+  if(w){
+    const N = netCfg();
+    if(N.wis) w.innerHTML = `<span class="wq">"${esc(N.wis.q)}"</span><span class="wa">— ${esc(N.wis.a)} ${N.wisDay === dayKey() ? "· today" : "· saved"} 🍃</span>`;
+    else { const fb = NET_WIS[new Date().getDate() % NET_WIS.length]; w.innerHTML = `<span class="wq">"${esc(fb[0])}"</span><span class="wa">— ${esc(fb[1])} · kept on-device until the network's back 🍃</span>`; }
+  }
+  renderSky();
+}
+function renderSky(){
+  const out = $("#sky-out"); if(!out) return;
+  const N = netCfg();
+  if(N.wx){
+    const mins = Math.round((Date.now() - N.wx.at)/60000);
+    const age = mins < 2 ? "just now" : mins < 60 ? mins + " min ago" : Math.round(mins/60) + " h ago";
+    out.innerHTML = `<div class="wx-line">${wxHeadline(N.wx)}</div><div class="wx-note">${wxAdvice(N.wx)}</div><div class="wx-age">checked ${age}${N.wx.label ? " · " + esc(N.wx.label) : ""}${isOnline() ? "" : " · from cache"}</div>`;
+  } else out.innerHTML = `<div class="wx-note dim">No reading yet — ${isOnline() ? "tap the button and allow location once. Coordinates go straight to the weather service and are never stored beyond this reading." : "this needs a connection once; after that the last sky stays here offline."}</div>`;
+  const b = $("#btn-sky"); if(b) b.disabled = !isOnline();
+}
+function netCheckUpdate(){
+  if(!isOnline()) return toast("No connection — the Serenity you have still works fully", "📴");
+  if(!("serviceWorker" in navigator)) return toast("Update checks need the installed/served version", "📦");
+  navigator.serviceWorker.getRegistration().then(r=>{
+    if(!r) return toast("Open Serenity over http(s) to enable updates", "📦");
+    r.update().then(()=>setTimeout(()=>{
+      if(r.waiting){ r.waiting.postMessage("SKIP_WAITING"); toast("Updated — reopening Serenity ✨", "🔄"); setTimeout(()=>location.reload(), 900); }
+      else toast("You're on the latest Serenity", "✅");
+    }, 800));
+  }).catch(()=>toast("Update check unavailable here", "📦"));
+}
+function netReply(line){ if(currentView === "assistant") botSay(line); else sayLoud(line); }
+function netBind(){
+  if(window._netBound) return; window._netBound = 1;
+  window.addEventListener("online", ()=>{ renderNet(); toast("Back online — Serenity refreshed its extras", "🌐"); if(a11y().sr) sayLoud("Back online. Live extras are working again."); netFetchWisdom(false); });
+  window.addEventListener("offline", ()=>{ renderNet(); toast("Offline — Serenity keeps working, nothing lost", "📴"); if(a11y().sr) sayLoud("You are offline. Everything in the app still works."); });
+  const bs = $("#btn-sky");
+  if(bs) bs.onclick = ()=>{
+    if(!isOnline()) return toast("Sky check needs a connection — last reading stays visible offline", "📴");
+    bs.textContent = "📡 asking the sky…";
+    fetchWeather().then(()=>{ bs.textContent = "📡 Check the sky again"; if(a11y().vr) sayLoud(wxSageLine(netCfg().wx)); })
+      .catch(e=>{ bs.textContent = "📡 Check the sky before I walk"; toast(e.message === "location denied" ? "Location blocked — ask Sage \"weather in your city\" instead" : "The weather service didn't answer", "🌫️"); });
+  };
+  const bw = $("#btn-wis-new");
+  if(bw) bw.onclick = ()=>{
+    if(!isOnline()) return toast("Offline — showing the wisdom already saved here", "📴");
+    bw.disabled = true;
+    netFreshWisdom().then(x=>{
+      bw.disabled = false;
+      if(x){ const N = netCfg(); N.wis = x; N.wisDay = dayKey(); save(); renderNet(); if(a11y().vr) sayLoud(x.q + ". " + x.a); }
+      else toast("Every source is quiet — the saved wisdom remains", "🍃");
+    });
+  };
+  const bu = $("#btn-net-update"); if(bu) bu.onclick = netCheckUpdate;
+  renderNet();
+  netFetchWisdom(false);
+}
+
+
 function exById(id){ return EXERCISES.find(e=>e.id===id); }
 let exCat = "all";
 function renderWellness(){
