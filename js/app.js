@@ -616,7 +616,7 @@ function defaultState(){
     journal:[], moods:[], reminders:[], todayChecks:{}, reviews:[],
     theme:"grove", themeVol:.16,
     a11y:{vr:true, sr:false, cmd:false, rate:.95},
-    vision:{zoom:100, mode:"light"},
+    vision:{zoom:100, mode:"light", cb:"none", dys:false, plain:false, flash:true, focus:false, head:false, viz:true},
     lumen:{on:true, since:Date.now(), moods:[], topics:{}, words:{}, facts:[], events:{chats:0,entries:0,breaths:0}},
     chat:[], streak:{last:"", count:0}, created:Date.now()
   };
@@ -655,6 +655,7 @@ async function decText(cell){
 
 /* ============================ 4. TOAST / MODAL ============================ */
 function toast(msg, icon){
+  flashAlert(icon);
   const el = document.createElement("div");
   el.className = "toast"; el.innerHTML = (icon?icon+" ":"") + msg;
   $("#toast-root").appendChild(el);
@@ -862,6 +863,7 @@ function goto(view){
   if(view==="assistant"){ $("#chat-input").focus(); koalaShow(); }
   else koalaHide();
   if(view==="home") renderWidgets();
+  if(view==="music") setVizActive(true); else vizStop();
   a11yAnnounce(view);
 }
 $$("#tabbar .tab").forEach(tb => tb.onclick = ()=> goto(tb.dataset.view));
@@ -1196,6 +1198,7 @@ function renderQuickPrompts(){
   $("#quick-prompts").querySelectorAll(".qp").forEach(b=> b.onclick = ()=> userSend(b.textContent));
 }
 function appendMsg(who, text, store=true){
+  if(who==="bot" && state.vision && state.vision.plain) text = plainText(text);
   const div = document.createElement("div");
   div.className = "msg " + (who==="me" ? "me" : "bot");
   div.textContent = text;
@@ -1707,6 +1710,7 @@ function sgLive(raw, s, nm){
     return sgWeather(city ? city.trim().replace(/\s+/g, " ") : "");
   }
   if(/wisdom of (the|my) day|quote of (the|my) day|daily quote|give me (some )?wisdom|some wisdom|i need wisdom|wise words/.test(s)) return sgWisdom();
+  if(/\bsos\b|\bemergency\b|help button/i.test(s)){ openSOS(); return `${nm?state.name+", ":""}the help screen is open 🆘 — big buttons: call emergency services, find a helpline in your country, or stay here and talk to me. Whatever you need in this minute, pick one. I'm not going anywhere.`; }
   if(qt === "datetime"){ const d = new Date(); return `It's ${d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})} on ${d.toLocaleDateString([], {weekday:"long", day:"numeric", month:"long"})}. And whatever hour it is, you spending a minute of it here is time spent well.`; }
   if(qt === "identity") return sgFill(pick([`I'm Sage — your koala companion in this app. Not a human, and I won't pretend to be one. What I genuinely offer: unlimited patience, zero judgement, and total privacy, because everything stays on this device. I can't replace a therapist or a friend's hug — but I can sit with you at 3am, guide your breathing, plan a gentler day, or find the right song. So: how are you, really?`, `A wise-ish koala with absolutely nowhere else to be 🐨 I'm built for listening, breathing with you, finding music, and telling you the honest truth. And if typing ever feels like too much, tap 🎙️ and just talk.`]), v);
   if(qt === "askSage") return sgFill(`Steady, and grateful to be asked — it's genuinely nice when someone checks in on the check-in person. ${mem.lastQuote ? `More importantly: last time you said "${mem.lastQuote.slice(0,60)}". I'm still holding that thread. How's it sitting now?` : `But your turn is the only clock I actually care about. How are you today?`}`, v);
@@ -2066,6 +2070,15 @@ function vcHandle(t){
   if(/dark mode|night mode/.test(t)) return setVisionMode("dark");
   if(/high contrast|contrast mode|maximum contrast/.test(t)) return setVisionMode("hc");
   if(/light mode|normal colors|standard mode/.test(t)) return setVisionMode("light");
+  if(/\bsos\b|emergency button|panic button/.test(t)){ openSOS(); return; }
+  if(/(simple|plain|easy) (language|words)/.test(t)){ const on = !vision().plain; vision().plain = on; save(); renderVision(); return sayLoud(on ? "Plain language on. Sage will use short words and short sentences." : "Plain language off."); }
+  if(/focus mode|one thing at a time/.test(t)){ const on = !vision().focus; vision().focus = on; applyVision(); save(); renderVision(); return sayLoud(on ? "Focus mode on. One gentle step at a time." : "Focus mode off. The full app is back."); }
+  if(/dyslexia|easy reading font/.test(t)){ const on = !vision().dys; vision().dys = on; applyVision(); save(); renderVision(); return sayLoud(on ? "Dyslexia friendly font on." : "Dyslexia font back to normal."); }
+  if(/color blind|colour blind|safe colors|safe colours/.test(t)){ const order = ["none","deut","prot","trit"]; const names = {none:"the app's normal colours", deut:"deuteranopia-safe colours", prot:"protanopia-safe colours", trit:"tritanopia-safe colours"}; const nx = order[(order.indexOf(vision().cb||"none")+1)%order.length]; vision().cb = nx; applyVision(); save(); renderVision(); return sayLoud("Now using " + names[nx] + "."); }
+  if(/head control|move with my head/.test(t)){ const on = !vision().head; vision().head = on; if(on){ if(!headStart()){ return; } } else headStop(); save(); renderVision(); return; }
+  if(/(find|where|show|near).{0,12}(calm|quiet|peaceful|park|green|nature)/.test(t) || /calm place|quiet place/.test(t)){ goto("wellness"); sayLoud("Searching for calm places near you now."); return findCalmPlaces(); }
+  if(/(flash|light) alert|screen flash/.test(t)){ const on = vision().flash === false; vision().flash = on; save(); renderVision(); if(on) flashAlertFor("care"); return sayLoud(on ? "Flash alerts on. The screen edges glow for notifications." : "Flash alerts off."); }
+  if(/test flash|flash test/.test(t)){ ["reminder","care","urgent","done"].forEach((k,i)=>setTimeout(()=>flashAlertFor(k), i*900)); return sayLoud("Showing the four flash colors."); }
   if(/read (what i|my) (typed|input)|read the (input|box)/.test(t)){ const inp = $("#chat-input"); return sayLoud(inp && inp.value.trim() ? "You typed: " + inp.value.trim() : "The message box is empty."); }
   if(/\bsend\b|\bpost (that|it|this)\b/.test(t)){ const inp = $("#chat-input"); if(inp && inp.value.trim()){ const m = inp.value; inp.value=""; goto("assistant"); userSend(m); sayLoud("Sending that to Sage now."); } else sayLoud("There's nothing in the message box to send."); return; }
   if(/read (the )?(screen|page)|what('?s| is) on screen/.test(t)) return vcReadScreen();
@@ -2320,16 +2333,20 @@ function netBind(){
 
 
 /* ==================== 8g. EASE OF SEEING — vision accessibility ==================== */
-function vision(){ if(!state.vision) state.vision = {zoom:100, mode:"light"}; return state.vision; }
+function vision(){ if(!state.vision) state.vision = {zoom:100, mode:"light", cb:"none", dys:false, plain:false, flash:true, focus:false, head:false}; return state.vision; }
 function applyVision(){
   const V = vision();
   const z = Math.min(200, Math.max(100, +V.zoom || 100));
   try{ document.documentElement.style.zoom = z/100; }catch(e){}
   document.body.classList.toggle("v-dark", V.mode === "dark");
   document.body.classList.toggle("v-hc", V.mode === "hc");
+  document.body.classList.toggle("v-dys", !!V.dys);
+  document.body.classList.toggle("v-focus", !!V.focus);
+  ["prot","deut","trit"].forEach(c=>document.body.classList.toggle("v-cb-"+c, V.cb === c));
   document.documentElement.setAttribute("data-vision", V.mode);
   const meta = document.querySelector('meta[name="theme-color"]');
   if(meta) meta.content = V.mode === "dark" ? "#1D1630" : V.mode === "hc" ? "#000000" : "#7C3AED";
+  renderFocusNow();
 }
 function setVisionMode(mode, speak){
   vision().mode = mode; applyVision(); save(); renderVision();
@@ -2357,7 +2374,24 @@ function renderVision(){
     c.classList.toggle("on", on); c.setAttribute("aria-pressed", on ? "true" : "false");
   });
   const pill = $("#vision-state");
-  if(pill) pill.textContent = (V.mode === "light" ? "standard" : V.mode === "dark" ? "dark" : "contrast") + (+(V.zoom||100) !== 100 ? " · " + V.zoom + "%" : "");
+  if(pill){
+    const bits = [V.mode === "light" ? "standard" : V.mode === "dark" ? "dark" : "contrast"];
+    if(+(V.zoom||100) !== 100) bits.push(V.zoom + "%");
+    if(V.cb && V.cb !== "none") bits.push("colorblind");
+    if(V.dys) bits.push("dyslexia font");
+    if(V.plain) bits.push("plain words");
+    if(V.focus) bits.push("focus");
+    pill.textContent = bits.join(" · ");
+  }
+  [["v-plain", V.plain], ["v-dys", V.dys], ["v-flash", V.flash !== false], ["v-focus", V.focus], ["v-head", !!V.head]].forEach(p=>{
+    const el = document.getElementById(p[0]); if(el) el.checked = !!p[1];
+  });
+  $$("#cb-chips .tchip").forEach(c=>{
+    const on = c.dataset.cb === (V.cb || "none");
+    c.classList.toggle("on", on); c.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  const hh = $("#head-hint");
+  if(hh) hh.textContent = window.DeviceOrientationEvent ? "" : "This device has no motion sensor — head control can't run here.";
 }
 function visionBind(){
   const zr = $("#v-zoom");
@@ -2369,6 +2403,41 @@ function visionBind(){
   if(chips && !chips.dataset.bound){ chips.dataset.bound = "1";
     chips.querySelectorAll(".tchip").forEach(c=>{ c.onclick = ()=>setVisionMode(c.dataset.vmode); });
   }
+  const cbMap = { none:["default colours","Back to the app's normal colours."], prot:["protanopia-safe colours","Greys and blues carry the meaning now — reds and greens swapped."], deut:["deuteranopia-safe colours","Greens are replaced with safe blues and oranges."], trit:["tritanopia-safe colours","Blues and yellows shifted so they stay distinct."] };
+  const cbc = $("#cb-chips");
+  if(cbc && !cbc.dataset.bound){ cbc.dataset.bound = "1";
+    cbc.querySelectorAll(".tchip").forEach(c=>{ c.onclick = ()=>{
+      vision().cb = c.dataset.cb; applyVision(); save(); renderVision();
+      const m = cbMap[vision().cb] || cbMap.none;
+      srAnnounce("Using " + m[0] + "."); sayLoud("Using " + m[0] + ". " + m[1]);
+    }; });
+  }
+  const vTog = (id, key, onSay, offSay, after)=>{
+    const el = document.getElementById(id); if(!el || el.dataset.bound) return; el.dataset.bound = "1";
+    el.onchange = ()=>{
+      vision()[key] = el.checked; save();
+      if(key === "head"){ el.checked ? headStart() : headStop(); }
+      applyVision(); renderVision();
+      const say = el.checked ? onSay : offSay;
+      if(say){ srAnnounce(say); sayLoud(say); }
+      if(after) after(el.checked);
+    };
+  };
+  vTog("v-plain", "plain", "Plain language on. Sage now uses short words and short sentences.", "Plain language off.");
+  vTog("v-dys", "dys", "Dyslexia-friendly font on. Letters are wider and lines have more room.", "Dyslexia font off.");
+  vTog("v-flash", "flash", "Flash alerts on. The screen edges will glow for notifications.", "Flash alerts off.");
+  vTog("v-focus", "focus", "Focus mode on. One gentle step at a time — everything else rests.", "Focus mode off. The full app is back.");
+  vTog("v-head", "head", null, "Head control off.");
+  const bft = $("#btn-flash-test");
+  if(bft && !bft.dataset.bound){ bft.dataset.bound = "1";
+    bft.onclick = ()=>{ const seq = ["reminder","care","urgent","done"]; seq.forEach((k,i)=>setTimeout(()=>flashAlertFor(k), i*900)); sayLoud("Testing the flash colors now."); };
+  }
+  const bss = $("#btn-sos");
+  if(bss && !bss.dataset.bound){ bss.dataset.bound = "1"; bss.onclick = openSOS; }
+  const bsos = $("#sos-close");
+  if(bsos && !bsos.dataset.bound){ bsos.dataset.bound = "1"; bsos.onclick = closeSOS; }
+  const bpl = $("#btn-places");
+  if(bpl && !bpl.dataset.bound){ bpl.dataset.bound = "1"; bpl.onclick = findCalmPlaces; }
   const bp = $("#btn-sr-page");
   if(bp && !bp.dataset.bound){ bp.dataset.bound = "1";
     bp.onclick = ()=>{
@@ -2382,6 +2451,255 @@ function visionBind(){
   }
   renderVision();
 }
+
+/* ============ 8h. FOR EVERY BODY — plain words, flash, head, focus, SOS, places, visualizer ============ */
+const PLAIN_WORDS = [
+  [/\boverwhelmed\b/gi,"like too much at once"], [/\banxious\b/gi,"worried"], [/\bexhausted\b/gi,"very tired"],
+  [/\bdepressed\b/gi,"really low"], [/\btherapist\b/gi,"talking helper"], [/\bconversation\b/gi,"talk"],
+  [/\bappreciate\b/gi,"thank you for"], [/\babsolutely\b/gi,"yes"],
+  [/\bdefinitely\b/gi,"for sure"], [/\bhowever\b/gi,"but"], [/\bnavigat(?:e|ing|ion)\b/gi,"work through"],
+  [/\bprocessing\b/gi,"working through"], [/\bemotional\b/gi,"feeling"], [/\bmentally\b/gi,"in your head"],
+  [/\bphysically\b/gi,"in your body"], [/\bpersistent\b/gi,"keeping coming back"], [/\brecurring\b/gi,"coming back"],
+  [/\bstruggling\b/gi,"having a hard time"], [/\bcoping\b/gi,"getting through"], [/\btechnique\b/gi,"way"],
+  [/\baffirmation\b/gi,"kind thought"], [/\bsession\b/gi,"time together"], [/\bevidence\b/gi,"proof"],
+  [/\bresilien(?:t|ce)\b/gi,"inner strength"], [/\bvulnerability\b/gi,"opening up"], [/\bvulnerable\b/gi,"open"], [/\bdemonstrat\w*\b/gi,"showing"],
+  [/\brecommend\b/gi,"suggest"], [/\bopportunity\b/gi,"chance"], [/\bimmediately\b/gi,"right now"],
+  [/\bbreathwork\b/gi,"slow breathing"], [/\bgrounding\b/gi,"calming"], [/\bmindfulness\b/gi,"being here now"],
+  [/\bgratitude\b/gi,"noticing good things"], [/\broutine\b/gi,"daily plan"], [/\bjournaling\b/gi,"writing it down"]
+];
+function plainText(txt){
+  let out = String(txt);
+  PLAIN_WORDS.forEach(p=>{ out = out.replace(p[0], p[1]); });
+  out = out.replace(/\s+—\s+/g, ". ").replace(/;\s+/g, ". ").replace(/\.(\S)/g, ". $1");
+  out = out.replace(/([a-z])\.\s*([a-z])/g, (m,a,b)=>a + ". " + b.toUpperCase());
+  return out;
+}
+
+const FLASH_COLORS = { urgent:"#EF4444", reminder:"#8B5CF6", care:"#0EA5E9", done:"#10B981" };
+function flashAlert(icon){
+  let kind = "care";
+  if(/🚨|🆘|⚠️/.test(icon||"")) kind = "urgent";
+  else if(/⏰|🔔/.test(icon||"")) kind = "reminder";
+  else if(/✅|💧|✨|🌟/.test(icon||"")) kind = "done";
+  flashAlertFor(kind);
+}
+function flashAlertFor(kind){
+  if(vision().flash === false) return;
+  const el = document.getElementById("flash-veil"); if(!el) return;
+  el.style.setProperty("--flash-c", FLASH_COLORS[kind] || FLASH_COLORS.care);
+  el.classList.remove("go"); void el.offsetWidth; el.classList.add("go");
+  try{ navigator.vibrate && navigator.vibrate(kind === "urgent" ? [250,120,250,120,450] : [140,70,140]); }catch(e){}
+}
+
+function renderFocusNow(){
+  const card = document.getElementById("focus-card"); if(!card) return;
+  const on = !!vision().focus;
+  card.hidden = !on; if(!on) return;
+  if(!state.todayChecks[dayKey()]) state.todayChecks[dayKey()] = {};
+  const done = state.todayChecks[dayKey()];
+  const next = TODAY_ITEMS.find(it=>!done[it.id]);
+  const step = document.getElementById("focus-step");
+  if(step) step.textContent = next ? t(next.k) : "Your list is done. Rest, or sit with Sage a while.";
+  const bd = document.getElementById("focus-done"), bo = document.getElementById("focus-open");
+  if(bd) bd.onclick = ()=>{
+    if(!next){ goto("assistant"); botSay("Everything today is done 🌙 Rest is productive too. I'll be right here if you want to talk."); return; }
+    done[next.id] = true; save(); renderTodayList(); renderWidgets(); renderFocusNow();
+    toast("Done! One small win 🌟","✨"); srAnnounce("Marked as done. Next: " + (TODAY_ITEMS.find(x=>!done[x.id]) ? t(TODAY_ITEMS.find(x=>!done[x.id]).k) : "all done."));
+  };
+  if(bo) bo.onclick = ()=>{
+    const where = next ? ({journal:"journal", walk:"wellness", breathe:"wellness", eat:"wellness", sleep:"wellness", water:"home"})[next.id] || "assistant" : "assistant";
+    goto(where);
+  };
+}
+
+let head = {on:false, g0:null, p0:null, lastTilt:0, nodAt:0};
+function headStart(){
+  if(head.on) return true;
+  if(!window.DeviceOrientationEvent){
+    toast("No motion sensor here — head control needs a phone or tablet","📳");
+    vision().head = false; save(); renderVision(); return false;
+  }
+  const go = ()=>{
+    head.on = true; head.g0 = null; head.nodAt = 0;
+    window.addEventListener("deviceorientation", headTick);
+    srAnnounce("Head control on.");
+    sayLoud("Head control on. Keep your head straight, then slowly tilt it left or right to move the highlight. A small nod presses what is highlighted.");
+  };
+  if(typeof DeviceOrientationEvent.requestPermission === "function"){
+    DeviceOrientationEvent.requestPermission().then(s=>{
+      if(s === "granted") go();
+      else { toast("Motion access declined — head control stays off","📳"); vision().head = false; save(); renderVision(); }
+    }).catch(()=>{ vision().head = false; save(); renderVision(); });
+  } else go();
+  return true;
+}
+function headStop(){
+  if(!head.on) return;
+  head.on = false; window.removeEventListener("deviceorientation", headTick);
+}
+function headTick(e){
+  if(e.gamma == null || e.beta == null) return;
+  if(head.g0 === null){ head.g0 = e.gamma; head.p0 = e.beta; return; }
+  const g = e.gamma - head.g0, b = e.beta - head.p0, now = Date.now();
+  if(Math.abs(g) > 15 && now - head.lastTilt > 700){ head.lastTilt = now; headMove(g > 0 ? 1 : -1); return; }
+  if(b > 14 && !head.nodAt) head.nodAt = now;
+  if(head.nodAt && now - head.nodAt < 1000 && Math.abs(b) < 5){ head.nodAt = 0; headPress(); }
+}
+function headFocusables(){
+  const view = document.querySelector(".view.active") || document;
+  const els = [...view.querySelectorAll('button:not([disabled]), a[href], input:not([disabled]), [tabindex="0"]')];
+  return els.filter(el=>el.offsetParent !== null);
+}
+function headMove(dir){
+  const list = headFocusables(); if(!list.length) return;
+  const cur = list.indexOf(document.activeElement);
+  const ni = Math.min(list.length-1, Math.max(0, (cur < 0 ? (dir > 0 ? -1 : 0) : cur) + dir));
+  const el = list[ni]; try{ el.focus(); }catch(e){ return; }
+  const lbl = ((el.getAttribute("aria-label") || el.textContent || "").trim().replace(/\s+/g," ")).slice(0,70);
+  srAnnounce(lbl || "Highlighted item");
+  try{ el.scrollIntoView({block:"nearest", behavior:"smooth"}); }catch(e){}
+}
+function headPress(){
+  const el = document.activeElement;
+  if(el && el.tagName === "BUTTON" || el && (el.onclick || el.classList.contains("tab"))){
+    el.click(); sayLoud("Okay.");
+  }
+}
+
+function openSOS(){
+  flashAlertFor("urgent");
+  try{ navigator.vibrate && navigator.vibrate([250,120,250,120,450]); }catch(e){}
+  const m = document.getElementById("sos-modal"); if(!m) return;
+  m.hidden = false; document.body.classList.add("sos-open");
+  srAnnounce("Help screen open. Big buttons: call emergency services, talk to Sage, or find your country's helpline.");
+  sayLoud("Help is here. The big red button calls emergency services. You are not alone. Whatever this is, it can be met — with people.");
+  const bc = document.getElementById("sos-call");
+  if(bc) bc.onclick = ()=>{ try{ navigator.vibrate && navigator.vibrate([300,150,300]); }catch(e){} window.location.href = "tel:112"; };
+  const bh = document.getElementById("sos-helpline");
+  if(bh) bh.onclick = ()=>{ window.open("https://findahelpline.com", "_blank"); };
+  const bs = document.getElementById("sos-sage");
+  if(bs) bs.onclick = ()=>{
+    closeSOS(); goto("assistant");
+    botSay("\n\nthank you for trusting me with this. What you're feeling is real pain — and pain this heavy should not be carried alone, and it doesn't have to be forever.\n\nPlease reach a human right now who can stay with you:\n🌍 findahelpline.com — free, confidential helplines in your language and country\n📞 Or your local emergency number.\n\nI'm still right here with you. Can you do one thing for me: drink a glass of water while you find that number? You matter — to me in this little corner of the world, and to people who haven't had the chance to meet you yet.");
+  };
+  const bx = document.getElementById("sos-close");
+  if(bx) bx.onclick = closeSOS;
+}
+function closeSOS(){
+  const m = document.getElementById("sos-modal"); if(m) m.hidden = true;
+  document.body.classList.remove("sos-open");
+}
+
+function haversineKm(la1,lo1,la2,lo2){
+  const R=6371, r=x=>x*Math.PI/180;
+  const dLa=r(la2-la1), dLo=r(lo2-lo1);
+  const a=Math.sin(dLa/2)**2 + Math.cos(r(la1))*Math.cos(r(la2))*Math.sin(dLo/2)**2;
+  return R*2*Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+function findCalmPlaces(){
+  const btn = $("#btn-places"), st = $("#places-state"), out = $("#places-out");
+  if(!navigator.geolocation){ st.textContent = "no location"; out.innerHTML = '<p class="muted small">This device won\'t share location. Ask Sage "weather in your city" for a sky check instead.</p>'; return; }
+  if(!isOnline()){ st.textContent = "offline"; out.innerHTML = '<p class="muted small">Finding places needs internet. A park you already know counts just as much 💜</p>'; return; }
+  btn.disabled = true; st.textContent = "asking the map…";
+  out.innerHTML = '<p class="muted small">Looking for parks, gardens and quiet water within a short walk…</p>';
+  navigator.geolocation.getCurrentPosition(pos=>{
+    const lat = pos.coords.latitude, lon = pos.coords.longitude;
+    const q = '[out:json][timeout:20];(node["leisure"~"park|garden|beach"](around:6000,' + lat + ',' + lon + ');way["leisure"~"park|garden"](around:6000,' + lat + ',' + lon + ');node["natural"="beach"](around:9000,' + lat + ',' + lon + ');node["amenity"="place_of_worship"]["quiet"="yes"](around:6000,' + lat + ',' + lon + '););out center 25;';
+    fetchJSON("https://overpass-api.de/api/interpreter?data=" + encodeURIComponent(q), 20000).then(j=>{
+      btn.disabled = false;
+      const seen = {}; const list = [];
+      (j.elements||[]).forEach(el=>{
+        const la = el.lat || (el.center && el.center.lat), lo = el.lon || (el.center && el.center.lon);
+        if(la == null) return;
+        const nm = (el.tags && (el.tags.name || el.tags["name:en"])) || (el.tags && el.tags.leisure ? el.tags.leisure.charAt(0).toUpperCase() + el.tags.leisure.slice(1) : "Quiet spot");
+        const key = nm.toLowerCase(); if(seen[key]) return; seen[key] = 1;
+        list.push({name:nm, lat:la, lon:lo, km:haversineKm(lat,lon,la,lo), kind:(el.tags&&(el.tags.natural||el.tags.leisure))||"park"});
+      });
+      list.sort((a,b)=>a.km-b.km);
+      renderPlaces(list.slice(0,6), st);
+    }).catch(()=>{ btn.disabled = false; st.textContent = "map quiet"; out.innerHTML = '<p class="muted small">The map service didn\'t answer. Try again soon — or a familiar green corner works just as well 🍃</p>'; });
+  }, ()=>{ btn.disabled = false; st.textContent = "location blocked"; out.innerHTML = '<p class="muted small">Location was blocked. Any safe green place nearby is a calm place — your mind picks the spot, not the map 💜</p>'; }, {timeout:12000, maximumAge:600000});
+}
+function renderPlaces(list, st){
+  const out = $("#places-out");
+  if(!list.length){ if(st) st.textContent = "nothing found"; out.innerHTML = '<p class="muted small">No mapped parks in range — but a quiet bench, a shaded street tree, or open sky near you still counts as a calm place.</p>'; return; }
+  if(st) st.textContent = list.length + " near you";
+  out.innerHTML = list.map(p=>{
+    const mins = Math.max(3, Math.round(p.km/0.8*12));
+    const icon = /beach|water/.test(p.kind) ? "🌊" : /garden/.test(p.kind) ? "🌷" : "🌳";
+    return '<div class="place-row"><span>' + icon + '</span><div class="place-mid"><b>' + esc(p.name) + '</b>' +
+      '<span class="muted small"> · about a ' + mins + '-min gentle walk (' + (p.km < 1 ? Math.round(p.km*1000) + " m" : p.km.toFixed(1) + " km") + ')</span></div>' +
+      '<a class="pill" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=' + p.lat.toFixed(5) + '&mlon=' + p.lon.toFixed(5) + '#map=16/' + p.lat.toFixed(5) + '/' + p.lon.toFixed(5) + '">map</a>' +
+      '<button class="place-rem" data-name="' + esc(p.name) + '">🔔 remind me</button></div>';
+  }).join("");
+  out.querySelectorAll(".place-rem").forEach(b=>{ b.onclick = ()=>remindWalkHere(b.dataset.name); });
+  if(a11y().vr) sayLoud("Found " + list.length + " calm places near you. The closest is " + list[0].name + ", about a " + Math.max(3, Math.round(list[0].km/0.8*12)) + " minute gentle walk.");
+}
+function remindWalkHere(name){
+  const d = new Date(Date.now()+3600000);
+  const time = String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
+  state.reminders.push({id:"p"+Date.now(), time, icon:"🌳", label:"Gentle walk · " + name, enabled:true, firedOn:""});
+  save(); renderReminderList(); renderMiniReminders();
+  toast("Gentle walk reminder set for " + time + " 🌳","🔔");
+  if(a11y().vr) sayLoud("Reminder set. A gentle walk near " + name + " at " + time + ". The screen will flash purple when it's time.");
+}
+
+let vizA = null, vizRAF = 0, vizData = null;
+function vizTap(node){
+  try{
+    const ctx = audioCtx();
+    if(!vizA){ vizA = ctx.createAnalyser(); vizA.fftSize = 256; vizA.smoothingTimeConstant = .82; }
+    node.connect(vizA);
+    setVizActive(true);
+  }catch(e){}
+}
+function setVizActive(on){
+  const V = vision();
+  if(on && V.viz !== false && !document.getElementById("viz-canvas")) return;
+  if(on && V.viz !== false) vizStart(); else vizStop();
+}
+function vizStart(){
+  const cv = document.getElementById("viz-canvas");
+  if(!cv || vizRAF) return;
+  const g = cv.getContext("2d");
+  const draw = ()=>{
+    vizRAF = requestAnimationFrame(draw);
+    const w = cv.clientWidth || 600, h = cv.clientHeight || 84;
+    if(cv.width !== w || cv.height !== h){ cv.width = w; cv.height = h; }
+    g.clearRect(0,0,w,h);
+    if(vizA){
+      if(!vizData) vizData = new Uint8Array(vizA.frequencyBinCount);
+      vizA.getByteFrequencyData(vizData);
+    }
+    const n = 46, bw = w/n;
+    for(let i=0;i<n;i++){
+      let v;
+      if(vizA && vizData) v = vizData[Math.floor(i*vizData.length/n)]/255;
+      else v = .12 + .09*Math.sin(i/4 + Date.now()/650) + .05*Math.sin(i/11 + Date.now()/1500);
+      const bh = Math.max(3, v*h*.92);
+      const grd = g.createLinearGradient(0,h,0,h-bh);
+      grd.addColorStop(0,"#7C3AED"); grd.addColorStop(1,"#D8B4FE");
+      g.fillStyle = grd;
+      g.fillRect(i*bw + bw*.2, h-bh, bw*.6, bh);
+    }
+  };
+  draw();
+}
+function vizStop(){ if(vizRAF) cancelAnimationFrame(vizRAF); vizRAF = 0; }
+function vizToggle(){
+  const V = vision();
+  V.viz = V.viz === false; save();
+  const b = $("#btn-viz"); if(b){ b.textContent = V.viz ? "🎚️ Sound waves: on" : "🎚️ Sound waves: off"; b.setAttribute("aria-pressed", V.viz ? "true":"false"); }
+  V.viz ? vizStart() : vizStop();
+  srAnnounce(V.viz ? "Sound visualizer on." : "Sound visualizer off.");
+  sayLoud(V.viz ? "Sound waves are on. Watch the music move." : "Sound waves are off.");
+}
+(function bindGlobalA11y(){
+  const s = $("#btn-sos"); if(s) s.onclick = openSOS;
+  const x = $("#sos-close"); if(x) x.onclick = closeSOS;
+  const v = $("#btn-viz"); if(v) v.onclick = vizToggle;
+  window.addEventListener("keydown", e=>{ if(e.key === "Escape") closeSOS(); });
+})();
 
 function exById(id){ return EXERCISES.find(e=>e.id===id); }
 let exCat = "all";
@@ -2527,7 +2845,7 @@ function toggleSound(id, btn){
   if(activeSound===id){ stopSound(); return; }
   stopSound();
   const ctx = audioCtx(); if(ctx.state==="suspended") ctx.resume();
-  const gain = ctx.createGain(); gain.gain.value = 0; gain.connect(ctx.destination);
+  const gain = ctx.createGain(); gain.gain.value = 0; gain.connect(ctx.destination); vizTap(gain);
   const nodes = [gain];
   if(id==="brown" || id==="rain" || id==="ocean" || id==="wind"){
     const src = ctx.createBufferSource(); src.buffer = noiseBuffer(ctx); src.loop = true;
@@ -2610,7 +2928,7 @@ function startTheme(soft){
   let ctx; try{ ctx = audioCtx(); }catch(e){ return; }
   const T = themeById(state.theme);
   const vol = (typeof state.themeVol === "number" ? state.themeVol : .16) * (soft ? .65 : 1);
-  const master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+  const master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination); vizTap(master);
   const delay = ctx.createDelay(1); delay.delayTime.value = .42;
   const fb = ctx.createGain(); fb.gain.value = .26;
   const wet = ctx.createGain(); wet.gain.value = .2;

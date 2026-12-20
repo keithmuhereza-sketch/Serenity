@@ -100,6 +100,15 @@
           </div>
         </div>
 
+        <div class="card focus-card" id="focus-card" hidden aria-label="One step at a time">
+          <p class="focus-kicker">🎯 Just one thing</p>
+          <p class="focus-step" id="focus-step">…</p>
+          <div class="focus-btns">
+            <button class="btn btn-purple" id="focus-done">✅ I did it</button>
+            <button class="btn btn-ghost" id="focus-open">👉 Open it</button>
+          </div>
+        </div>
+
         <h3 class="sec-title" data-i18n="moodQ">How are you feeling right now?</h3>
         <div class="mood-row" id="mood-row" role="group" aria-label="Log how you feel today">
           <button data-mood="great" aria-label="Mood: great">😄</button>
@@ -174,6 +183,12 @@
           <div id="sky-out"></div>
           <button class="btn btn-purple" id="btn-sky">📡 Check the sky before I walk</button>
         </div>
+        <div class="card">
+          <div class="card-head"><h3>Calm places near you 🌳</h3><span class="pill" id="places-state">not searched</span></div>
+          <p class="muted small">Finds parks, gardens and quiet water within a short gentle walk. Location is used once for this search only — never stored, never shared. Add a soft reminder so the screen flashes when it's time to go.</p>
+          <div id="places-out"></div>
+          <button class="btn btn-purple" id="btn-places">🧭 Find calm places near me</button>
+        </div>
         <h3 class="sec-title" data-i18n="plansTitle">Gentle workout library</h3>
         <div class="ex-filter" id="ex-filter"></div>
         <div id="ex-list"></div>
@@ -204,6 +219,16 @@
           <p class="muted small">Live-composed calm moods. 🌊 ones run deep. Starts quiet — bring it up if you like.</p>
           <div class="theme-chips" id="theme-chips"></div>
           <label class="theme-vol"><span>🔉 volume</span><input type="range" id="theme-vol" min="4" max="60" step="1"></label>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>See the sound ✨</h3>
+            <span class="pill" id="viz-state">live</span>
+          </div>
+          <p class="muted small">Music you can watch. The bars move with whatever Serenity is playing — calm breathing waves when it's quiet.</p>
+          <canvas id="viz-canvas" width="600" height="90" aria-label="Sound visualizer — bars rise and fall with the music" role="img"></canvas>
+          <button class="btn btn-ghost" id="btn-viz" aria-pressed="true">🎚️ Sound waves: on</button>
         </div>
 
         <h3 class="sec-title" data-i18n="artistTitle">Artists for a calm soul 🌍</h3>
@@ -260,7 +285,23 @@
             <button class="tchip" data-vmode="dark" aria-pressed="false">🌙 Dark</button>
             <button class="tchip" data-vmode="hc" aria-pressed="false">◐ High contrast</button>
           </div>
-          <button class="btn btn-ghost" id="btn-sr-page">📖 Describe this page to me</button>
+          <p class="vision-sub">🎨 Color-blind safe palette</p>
+          <div class="vision-chips" id="cb-chips" role="group" aria-label="Color blind friendly palette">
+            <button class="tchip" data-cb="none" aria-pressed="true">Default</button>
+            <button class="tchip" data-cb="prot" aria-pressed="false">🔴 Red-weak</button>
+            <button class="tchip" data-cb="deut" aria-pressed="false">🟢 Green-weak</button>
+            <button class="tchip" data-cb="trit" aria-pressed="false">🔵 Blue-weak</button>
+          </div>
+          <label class="a11y-row"><span>🔤 Simple words — short sentences, easy language</span><input type="checkbox" id="v-plain"></label>
+          <label class="a11y-row"><span>🧩 Dyslexia-friendly font — wider, roomier text</span><input type="checkbox" id="v-dys"></label>
+          <label class="a11y-row"><span>🎯 Focus mode — one calm step, nothing else moving</span><input type="checkbox" id="v-focus"></label>
+          <label class="a11y-row"><span>⚡ Flash alerts — screen glows for notifications</span><input type="checkbox" id="v-flash"></label>
+          <label class="a11y-row"><span>🙍 Head control — tilt to move, nod to press</span><input type="checkbox" id="v-head"></label>
+          <p class="vision-sub" id="head-hint"></p>
+          <div class="vision-btns">
+            <button class="btn btn-ghost" id="btn-flash-test">🔦 Test the flash colors</button>
+            <button class="btn btn-ghost" id="btn-sr-page">📖 Describe this page to me</button>
+          </div>
         </div>
 
         <div class="card">
@@ -439,6 +480,21 @@
   </div>
 
   <div id="modal-root" hidden><div id="modal-box"></div></div>
+  <div id="flash-veil" aria-hidden="true"></div>
+
+  <button id="btn-sos" aria-label="SOS — emergency help screen">🆘<span>SOS</span></button>
+
+  <div id="sos-modal" hidden role="dialog" aria-modal="true" aria-label="Emergency help">
+    <div class="sos-box">
+      <h2>🆘 Help is here</h2>
+      <p class="sos-sub">Pick one big button. Nothing else needs deciding right now.</p>
+      <button class="sos-btn-red" id="sos-call">📞 Call emergency services (112)</button>
+      <button class="sos-btn-blue" id="sos-helpline">🌍 Find a helpline in my country</button>
+      <button class="sos-btn-purple" id="sos-sage">🐨 Stay and talk to Sage</button>
+      <button class="sos-btn-ghost" id="sos-close">I'm okay — close this</button>
+    </div>
+  </div>
+
   <div id="toast-root" role="status" aria-live="polite"></div>
 </div>
 
