@@ -7,11 +7,14 @@
 **A calming, private, offline-first mental wellness PWA.**
 *An empathetic AI companion named Sage, soothing world music, gentle plans — all on your device, always.*
 
+**🌐 Live now: [keithmuhereza-sketch.github.io/Serenity](https://keithmuhereza-sketch.github.io/Serenity/)**
+
 [![Platform](https://img.shields.io/badge/platform-any%20browser-7C3AED?style=for-the-badge)](#-run-it-locally)
 [![No backend](https://img.shields.io/badge/backend-none%20—%20100%25%20on--device-8B5CF6?style=for-the-badge)](#-privacy-by-design)
 [![Stack](https://img.shields.io/badge/built%20with-vanilla%20HTML%20·%20CSS%20·%20JS-A78BFA?style=for-the-badge)](#-tech-stack)
 [![Offline](https://img.shields.io/badge/works%20offline-yes%20📶-C4B5FD?style=for-the-badge)](#-run-it-locally)
 [![Voice](https://img.shields.io/badge/voice%20for%20all-tap--read%20·%20spoken%20replies%20·%20voice%20nav-D8B4FE?style=for-the-badge)](#-voice-for-all)
+[![Vision](https://img.shields.io/badge/ease%20of%20seeing-big%20text%20·%20dark%20·%20contrast%20·%20screen%20reader-0F172A?style=for-the-badge)](#-ease-of-seeing)
 [![Therapy](https://img.shields.io/badge/Sage%20knows-CBT%20·%20DBT%20·%20ACT%20·%20MI%20·%20BA-9333EA?style=for-the-badge)](#-sage-the-companion)
 [![License](https://img.shields.io/badge/license-MIT-E9D5FF?style=for-the-badge)](#-license)
 
@@ -41,9 +44,9 @@ never sleeps.
  │  🔐 Security — app PIN +     │        │  🌐 Multi-language reviews,  │
  │  encrypted private notes     │        │  onboarding & review centre  │
  ├──────────────────────────────┤        ├──────────────────────────────┤
- │  🧠 Therapy toolkit — guided │        │  👁️ Voice for all — spoken   │
- │  CBT · DBT · ACT · MI · BA   │        │  replies, tap-to-read, say   │
- │  sessions inside the chat    │        │  your way around the app     │
+ │  🧠 Therapy toolkit — guided │        │  👁️ Voice & vision — spoken  │
+ │  CBT · DBT · ACT · MI · BA   │        │  replies, tap-read, big text,│
+ │  sessions inside the chat    │        │  dark, hi-contrast, SR       │
  ├──────────────────────────────┤        ├──────────────────────────────┤
  │  🎼 Theme studio — 5 live-   │        │  🔦 Lumen — a second,        │
  │  composed calm themes,       │        │  independent on-device bot   │
@@ -100,6 +103,21 @@ Built so the app works even if you **can't read the screen** — or can't see it
   *"add reminder call mom at 7"*, *"read the screen"*, *"what time is it"* — no button needed
 - 🎚️ **Speed control + one-tap mute** — everything under your control in *More → Voice for all*
 
+## 🕶️ Ease of Seeing
+
+Low-vision support isn't an afterthought — it's a whole panel (*More → Ease of seeing*), and it
+works with real screen readers out of the box:
+
+- ♿ **Screen-reader ready** — every screen is a labeled landmark, chat messages and page changes
+  announce themselves through ARIA live regions, icon buttons have real names, and a
+  *skip-to-content* link welcomes keyboard users
+- 🔍 **Big text** — the entire app scales from 100% to 200%, remembered between visits
+- 🌙 **Dark mode** — a deep purple-night palette across cards, chat, inputs and navigation
+- ◐ **High contrast** — pure black, white borders, bold yellow accents; gradients and shadows removed
+- 📖 **"Describe this page"** — one tap (or voice command) reads the current screen's layout aloud
+- 🗣️ **Voice-operated too** — *"make the text bigger"*, *"dark mode"*, *"high contrast"*,
+  *"reset the zoom"* — no small toggles to hunt for
+
 ## 🔦 Lumen — the second bot
 
 An **independent on-device observer**: while you live in the app, Lumen quietly tracks patterns —
@@ -117,6 +135,17 @@ Plus a **theme studio**: five live-composed calm themes — *Serene Grove, Deep 
 Night Rain Hum, Ocean Breath* — each generated note-by-note with the Web Audio API (some deliberately
 deep), with a gentle volume dial, instant switching, and quiet-by-default startup.
 
+## 🌐 Hybrid: Online + Offline
+
+Serenity ships to **GitHub Pages** and caches its entire shell through a service worker:
+
+- **First visit (online):** the app, styles, sounds and a hand-picked wisdom library download
+- **Every visit after:** opens instantly, even in airplane mode
+- **Connected extras:** wisdom-of-the-day (with a graceful fallback chain), a live *sky check* for
+  walk planning via Open-Meteo, and silent self-updates
+- **Private by construction:** those calls fetch public data only — coordinates for one weather
+  reading, never anything about *you*. Your journal, chats and patterns never leave the device.
+
 ## 🏗️ Tech Stack
 
 | Layer | Choice |
@@ -128,7 +157,7 @@ deep), with a gentle volume dial, instant switching, and quiet-by-default startu
 | Therapy | Guided CBT · DBT grounding · ACT defusion · MI scaling · behavioral activation, with distortion detection |
 | Animation | rAF life-engine driving a 40-part SVG koala rig |
 | Audio | Web Audio API — 5 procedural calm themes (deep pads, sub-bass, swell LFOs) + genre player |
-| Accessibility | Web Speech API — auto-spoken replies, tap-to-read, continuous voice commands |
+| Accessibility | Web Speech API — auto-spoken replies, tap-to-read, voice commands · big text 100–200%, dark & high-contrast themes, ARIA landmarks + live regions |
 | Insights | Lumen — independent on-device pattern-tracking bot |
 | Offline | Service Worker + Web App Manifest → installable PWA |
 | Privacy | localStorage, PIN gate, XOR-encrypted journal entries |
