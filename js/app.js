@@ -616,6 +616,7 @@ function defaultState(){
     journal:[], moods:[], reminders:[], todayChecks:{}, reviews:[],
     theme:"grove", themeVol:.16,
     a11y:{vr:true, sr:false, cmd:false, rate:.95},
+    vision:{zoom:100, mode:"light"},
     lumen:{on:true, since:Date.now(), moods:[], topics:{}, words:{}, facts:[], events:{chats:0,entries:0,breaths:0}},
     chat:[], streak:{last:"", count:0}, created:Date.now()
   };
@@ -673,6 +674,7 @@ function closeModal(){ $("#modal-root").hidden = true; $("#modal-box").innerHTML
 /* ============================ 5. FLOW: splash → lock → onboarding → app ============================ */
 window.addEventListener("DOMContentLoaded", init);
 async function init(){
+  applyVision();
   try{ if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js"); }catch(e){}
   if(state.musicOn !== false) startTheme();
   document.addEventListener("pointerdown", themeGestureFallback, {passive:true});
@@ -1984,7 +1986,7 @@ const VIEW_DESC = {
   journal:"Journal. Space to write or dictate, and your saved entries.",
   more:"Care and community. Voice settings, reminders, Lumen, reviews, security and languages."
 };
-function a11yAnnounce(view){ const A = a11y(); if(A.sr || A.cmd) sayLoud("Opened " + (VIEW_DESC[view] || view)); }
+function a11yAnnounce(view){ const label = "Opened " + (VIEW_DESC[view] || view); srAnnounce(label); const A = a11y(); if(A.sr || A.cmd) sayLoud(label); }
 let a11yTapBound = false;
 function a11yTapBind(){
   if(a11yTapBound) return; a11yTapBound = true;
@@ -2058,6 +2060,12 @@ function vcHandle(t){
     return netReply(sgWeather(city ? city.trim() : ""));
   }
   if(/\bwisdom\b|\bquote\b/.test(t)) return netReply(sgWisdom());
+  if(/(bigger|larger|increase|go big|more)/.test(t) && /\b(text|font|words|letters)\b/.test(t) && !/water/.test(t)) return bumpVisionZoom(20);
+  if(/(smaller|decrease|too big|reduce|shrink)/.test(t) && /\b(text|font|words|letters|size)\b/.test(t)) return bumpVisionZoom(-20);
+  if(/(reset|default|standard).{0,8}(text|font|view|zoom|size)/.test(t)){ vision().zoom = 100; applyVision(); save(); renderVision(); return sayLoud("Back to standard size."); }
+  if(/dark mode|night mode/.test(t)) return setVisionMode("dark");
+  if(/high contrast|contrast mode|maximum contrast/.test(t)) return setVisionMode("hc");
+  if(/light mode|normal colors|standard mode/.test(t)) return setVisionMode("light");
   if(/read (what i|my) (typed|input)|read the (input|box)/.test(t)){ const inp = $("#chat-input"); return sayLoud(inp && inp.value.trim() ? "You typed: " + inp.value.trim() : "The message box is empty."); }
   if(/\bsend\b|\bpost (that|it|this)\b/.test(t)){ const inp = $("#chat-input"); if(inp && inp.value.trim()){ const m = inp.value; inp.value=""; goto("assistant"); userSend(m); sayLoud("Sending that to Sage now."); } else sayLoud("There's nothing in the message box to send."); return; }
   if(/read (the )?(screen|page)|what('?s| is) on screen/.test(t)) return vcReadScreen();
@@ -2310,6 +2318,70 @@ function netBind(){
   netFetchWisdom(false);
 }
 
+
+/* ==================== 8g. EASE OF SEEING — vision accessibility ==================== */
+function vision(){ if(!state.vision) state.vision = {zoom:100, mode:"light"}; return state.vision; }
+function applyVision(){
+  const V = vision();
+  const z = Math.min(200, Math.max(100, +V.zoom || 100));
+  try{ document.documentElement.style.zoom = z/100; }catch(e){}
+  document.body.classList.toggle("v-dark", V.mode === "dark");
+  document.body.classList.toggle("v-hc", V.mode === "hc");
+  document.documentElement.setAttribute("data-vision", V.mode);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if(meta) meta.content = V.mode === "dark" ? "#1D1630" : V.mode === "hc" ? "#000000" : "#7C3AED";
+}
+function setVisionMode(mode, speak){
+  vision().mode = mode; applyVision(); save(); renderVision();
+  const name = mode === "dark" ? "dark mode" : mode === "hc" ? "high contrast mode" : "soft light mode";
+  srAnnounce("Switched to " + name + ".");
+  if(speak !== false) sayLoud("Switched to " + name + ". " + (mode === "hc" ? "Pure black and white — the hardest edges we can give your eyes." : mode === "dark" ? "Gentle on the eyes at night." : "Back to the light."));
+}
+function bumpVisionZoom(delta){
+  const V = vision();
+  V.zoom = Math.min(200, Math.max(100, (+V.zoom || 100) + delta));
+  applyVision(); save(); renderVision();
+  srAnnounce("Text size " + V.zoom + " percent.");
+  sayLoud("Text size is now " + V.zoom + " percent.");
+}
+function srAnnounce(msg){
+  const el = document.getElementById("sr-live"); if(!el) return;
+  el.textContent = "";
+  setTimeout(()=>{ el.textContent = msg; }, 60);
+}
+function renderVision(){
+  const V = vision();
+  const zr = $("#v-zoom"); if(zr) zr.value = Math.min(200, Math.max(100, +V.zoom || 100));
+  $$("#vision-chips .tchip").forEach(c=>{
+    const on = c.dataset.vmode === V.mode;
+    c.classList.toggle("on", on); c.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  const pill = $("#vision-state");
+  if(pill) pill.textContent = (V.mode === "light" ? "standard" : V.mode === "dark" ? "dark" : "contrast") + (+(V.zoom||100) !== 100 ? " · " + V.zoom + "%" : "");
+}
+function visionBind(){
+  const zr = $("#v-zoom");
+  if(zr && !zr.dataset.bound){ zr.dataset.bound = "1";
+    zr.oninput = ()=>{ vision().zoom = +zr.value; applyVision(); };
+    zr.onchange = ()=>{ vision().zoom = +zr.value; save(); renderVision(); srAnnounce("Text size " + zr.value + " percent."); };
+  }
+  const chips = $("#vision-chips");
+  if(chips && !chips.dataset.bound){ chips.dataset.bound = "1";
+    chips.querySelectorAll(".tchip").forEach(c=>{ c.onclick = ()=>setVisionMode(c.dataset.vmode); });
+  }
+  const bp = $("#btn-sr-page");
+  if(bp && !bp.dataset.bound){ bp.dataset.bound = "1";
+    bp.onclick = ()=>{
+      const view = document.querySelector(".view.active"); if(!view) return;
+      const tabLbl = document.querySelector(".tab.active .tab-lbl");
+      const title = ((view.querySelector(".view-title")||{}).textContent || (tabLbl&&tabLbl.textContent) || "Serenity").trim();
+      const heads = [...view.querySelectorAll("h3")].slice(0,8).map(h=>h.textContent.trim().replace(/\s+/g," ")).filter(Boolean);
+      srAnnounce("You are on " + title + (heads.length ? ". Sections: " + heads.join(", ") : "") + ". Use the bottom navigation for home, wellness, Sage, music, journal and more.");
+      sayLoud("You are on " + title + (heads.length ? ". Sections: " + heads.join(", ") : "") + ".");
+    };
+  }
+  renderVision();
+}
 
 function exById(id){ return EXERCISES.find(e=>e.id===id); }
 let exCat = "all";
@@ -2658,7 +2730,7 @@ function updateStreak(){
 
 /* ============================ 12. REMINDERS ============================ */
 function toMin(hhmm){ const [h,m] = hhmm.split(":").map(Number); return h*60+m; }
-function renderMore(){ renderReminderList(); renderReviews(); renderLumen(); renderA11y(); a11yBind();
+function renderMore(){ renderReminderList(); renderReviews(); renderLumen(); renderA11y(); a11yBind(); visionBind();
   const bv=$("#btn-lumen-view"), bc=$("#btn-lumen-clear"), bt=$("#btn-lumen-toggle");
   if(bv) bv.onclick = lumenShowAll; if(bc) bc.onclick = lumenClear; if(bt) bt.onclick = lumenToggle;
 }

@@ -10,6 +10,8 @@
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
+<a href="#views" class="skip-link" id="skip-link">Skip to main content</a>
+<div id="sr-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 <div id="phone">
 
   <!-- ============ SPLASH ============ -->
@@ -75,20 +77,20 @@
   <div id="app" hidden>
 
     <header id="topbar">
-      <button class="top-chip" id="btn-lang" title="Language">🌍 <span id="lang-code">EN</span></button>
+      <button class="top-chip" id="btn-lang" title="Language" aria-label="Change language">🌍 <span id="lang-code">EN</span></button>
       <div class="top-title">
         <span class="lotus-sm">🪷</span>
         <strong>Serenity</strong>
         <span class="top-mood" id="top-mood">🌤️</span>
         <span class="net-dot on" id="net-dot" title="Online — live extras active"></span>
       </div>
-      <button class="top-chip" id="btn-settings" title="Settings">⚙️</button>
+      <button class="top-chip" id="btn-settings" title="Settings" aria-label="Settings and security">⚙️</button>
     </header>
 
-    <main id="views">
+    <main id="views" aria-label="Serenity screens">
 
       <!-- HOME -->
-      <section class="view" id="view-home">
+      <section class="view" id="view-home" role="region" aria-label="Home — your day at a glance">
         <div class="hero-card">
           <p class="hero-hi" id="hero-greeting">Good evening</p>
           <h2 id="hero-name">Friend 🌸</h2>
@@ -99,13 +101,13 @@
         </div>
 
         <h3 class="sec-title" data-i18n="moodQ">How are you feeling right now?</h3>
-        <div class="mood-row" id="mood-row">
-          <button data-mood="great">😄</button>
-          <button data-mood="okay">🙂</button>
-          <button data-mood="meh">😐</button>
-          <button data-mood="sad">😢</button>
-          <button data-mood="anxious">😰</button>
-          <button data-mood="angry">😣</button>
+        <div class="mood-row" id="mood-row" role="group" aria-label="Log how you feel today">
+          <button data-mood="great" aria-label="Mood: great">😄</button>
+          <button data-mood="okay" aria-label="Mood: okay">🙂</button>
+          <button data-mood="meh" aria-label="Mood: meh">😐</button>
+          <button data-mood="sad" aria-label="Mood: sad">😢</button>
+          <button data-mood="anxious" aria-label="Mood: anxious">😰</button>
+          <button data-mood="angry" aria-label="Mood: angry">😣</button>
         </div>
 
         <div class="widgets-bar">
@@ -141,7 +143,7 @@
       </section>
 
       <!-- ASSISTANT -->
-      <section class="view" id="view-assistant">
+      <section class="view" id="view-assistant" role="region" aria-label="Talk — chat with Sage">
         <div class="chat-head">
           <div class="sage-avatar"><svg viewBox="0 0 120 120" class="mini-koala"><ellipse cx="26" cy="34" rx="17" ry="17" fill="#8B93A7"/><ellipse cx="94" cy="34" rx="17" ry="17" fill="#8B93A7"/><ellipse cx="26" cy="34" rx="9" ry="9" fill="#E9C4DE"/><ellipse cx="94" cy="34" rx="9" ry="9" fill="#E9C4DE"/><ellipse cx="60" cy="58" rx="36" ry="32" fill="#A6AEC2"/><ellipse cx="60" cy="70" rx="24" ry="18" fill="#C3C9D9"/><ellipse cx="44" cy="54" rx="5.5" ry="6.5" fill="#2B2F45"/><ellipse cx="76" cy="54" rx="5.5" ry="6.5" fill="#2B2F45"/><ellipse cx="46" cy="52" rx="1.8" ry="2" fill="#fff"/><ellipse cx="78" cy="52" rx="1.8" ry="2" fill="#fff"/><ellipse cx="60" cy="70" rx="9" ry="12" fill="#3A3F57"/><ellipse cx="60" cy="84" rx="6" ry="3" fill="#8B93A7"/></svg></div>
           <div>
@@ -149,17 +151,17 @@
             <p class="muted small" data-i18n="sageStatus">here to listen, always</p>
           </div>
         </div>
-        <div id="chat-log"></div>
-        <div class="quick-prompts" id="quick-prompts"></div>
+        <div id="chat-log" role="log" aria-live="polite" aria-label="Conversation with Sage"></div>
+        <div class="quick-prompts" id="quick-prompts" role="group" aria-label="Quick conversation starters"></div>
         <form id="chat-form">
           <input id="chat-input" autocomplete="off" data-i18n-ph="chatPh" placeholder="Say anything… I'm listening">
-          <button type="button" id="btn-voice" class="mic-btn" title="Talk to Sage">🎙️</button>
+          <button type="button" id="btn-voice" class="mic-btn" title="Talk to Sage" aria-label="Speak to Sage instead of typing">🎙️</button>
           <button type="submit" class="send-btn" aria-label="Send">➤</button>
         </form>
       </section>
 
       <!-- WELLNESS -->
-      <section class="view" id="view-wellness">
+      <section class="view" id="view-wellness" role="region" aria-label="Wellness — move and breathe">
         <h2 class="view-title">🧘‍♀️ <span data-i18n="wellTitle">Move &amp; Breathe</span></h2>
         <div class="card">
           <div class="card-head"><h3 data-i18n="weekPlan">Your 7-day plan</h3></div>
@@ -182,7 +184,7 @@
       </section>
 
       <!-- MUSIC -->
-      <section class="view" id="view-music">
+      <section class="view" id="view-music" role="region" aria-label="Music — soothing library">
         <h2 class="view-title">🎵 <span data-i18n="musicTitle">Soothing Library</span></h2>
 
         <div class="card">
@@ -214,7 +216,7 @@
       </section>
 
       <!-- JOURNAL -->
-      <section class="view" id="view-journal">
+      <section class="view" id="view-journal" role="region" aria-label="Journal — free expression">
         <h2 class="view-title">✍️ <span data-i18n="journalTitle">Free Expression</span></h2>
         <div class="card">
           <p class="muted small" data-i18n="journalHint">This page is yours. No rules, no judgement — write whatever your heart holds. 🕊️</p>
@@ -236,7 +238,7 @@
       </section>
 
       <!-- MORE (reminders + reviews + about) -->
-      <section class="view" id="view-more">
+      <section class="view" id="view-more" role="region" aria-label="More — care and community">
         <h2 class="view-title">🌟 <span data-i18n="moreTitle">Care &amp; Community</span></h2>
 
         <div class="card">
@@ -247,6 +249,18 @@
           <label class="a11y-row"><span>🎙️ Voice commands — always listening</span><input type="checkbox" id="a11y-cmd"></label>
           <label class="a11y-row"><span>⏩ speech speed</span><input type="range" id="a11y-rate" min="60" max="130" step="5"></label>
           <button class="btn btn-ghost" id="btn-a11y-test">🔊 Test my voice</button>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Ease of seeing 🕶️</h3><span class="pill" id="vision-state">standard</span></div>
+          <p class="muted small">Bigger words, darker screens, harder contrast — plus built-in screen-reader labels on every control. Nothing here needs internet.</p>
+          <label class="vision-row"><span>🔍 text size</span><input type="range" id="v-zoom" min="100" max="200" step="10"></label>
+          <div class="vision-chips" id="vision-chips" role="group" aria-label="Color mode">
+            <button class="tchip" data-vmode="light" aria-pressed="false">☀️ Soft light</button>
+            <button class="tchip" data-vmode="dark" aria-pressed="false">🌙 Dark</button>
+            <button class="tchip" data-vmode="hc" aria-pressed="false">◐ High contrast</button>
+          </div>
+          <button class="btn btn-ghost" id="btn-sr-page">📖 Describe this page to me</button>
         </div>
 
         <div class="card">
@@ -310,7 +324,7 @@
     </main>
 
     <!-- TAB BAR -->
-    <nav id="tabbar">
+    <nav id="tabbar" aria-label="Main navigation">
       <button class="tab active" data-view="home"><span class="tab-ico">🏡</span><span class="tab-lbl" data-i18n="navHome">Home</span></button>
       <button class="tab" data-view="wellness"><span class="tab-ico">🧘‍♀️</span><span class="tab-lbl" data-i18n="navWell">Wellness</span></button>
       <button class="tab tab-center" data-view="assistant"><span class="tab-ico">🐨</span><span class="tab-lbl" data-i18n="navSage">Sage</span></button>
@@ -425,7 +439,7 @@
   </div>
 
   <div id="modal-root" hidden><div id="modal-box"></div></div>
-  <div id="toast-root"></div>
+  <div id="toast-root" role="status" aria-live="polite"></div>
 </div>
 
 <script src="js/app.js"></script>
